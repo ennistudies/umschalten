@@ -154,13 +154,16 @@ body.locked{overflow:hidden}
 .statcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
 .pair.optional{border-style:dashed}
 .pair.mini{padding:0;gap:0;border-left-width:4px}
-.minibtn{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:9px 14px;cursor:pointer;border-radius:12px}
-.minibtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.minibtn .tick{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--new);color:var(--bg);flex:none}
-.pair.dia .minibtn .tick{background:var(--dia)}
-.minibtn .mt{flex:1;min-width:0;font-weight:500;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.minibtn .mp{font:700 .95rem var(--display);color:var(--new);letter-spacing:.03em}
-.pair.dia .minibtn .mp{color:var(--dia)}
+.minirow{display:flex;align-items:center;gap:8px;padding:5px 6px 5px 10px;min-height:38px;font-size:.82rem}
+.minirow .ms,.minirow .mn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:6px;padding:3px 7px}
+.minirow .ms{flex:1 1 0;color:var(--old);background:var(--old-soft)}
+.minirow .mn{flex:1.3 1 0;color:var(--fg);background:var(--new-soft);font-weight:600;display:flex;align-items:center;gap:5px}
+.minirow .mn .gem{flex:none}
+.minirow .mg{flex:none;font:700 .85rem var(--display);letter-spacing:.04em;color:var(--bg);background:var(--new);padding:3px 8px;border-radius:999px;white-space:nowrap}
+.pair.dia .minirow .mg{background:var(--dia)}
+.pair.dia .minirow .mn{background:var(--dia-soft)}
+.minirow .mr{flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;padding:0}
+.minirow .mr:hover{color:var(--fg);border-color:var(--muted)}
 .pair.dia{position:relative;border:1px solid transparent;background:linear-gradient(var(--surface),var(--surface)) padding-box,linear-gradient(135deg,var(--dia),#3d6b80 35%,var(--dia) 55%,#2a4756 80%,var(--dia)) border-box;background-size:100% 100%,300% 300%;box-shadow:0 0 28px rgba(140,220,255,.12);border-left-width:1px}
 @media (prefers-reduced-motion:no-preference){.pair.dia{animation:facet 7s linear infinite}}
 @keyframes facet{to{background-position:0 0,300% 300%}}
@@ -492,9 +495,12 @@ function viewHeute(){
         meta=[(r.count%1?r.count.toFixed(1):r.count)+"/"+p.freq+" ",h("span",{class:"pill "+k},k==="erledigt"?"erledigt":k==="dran"?"heute dran":k==="erreicht"?"Ziel erreicht":"optional")]; }
       else { const s=streak(p); meta=s.n?s.n+" "+s.unit+" am Stück":"täglich"; }
       if(v===2&&!expanded.has(p.id)&&!justDone.has(p.id)) return h("div",{class:"pair mini done"+(dia?" dia":""),"data-pid":p.id,style:"--c:"+catColor(p.cat)},
-        h("button",{class:"minibtn","aria-label":p.neu+": geschafft. Zum Ändern antippen.",onclick:()=>{ expanded.add(p.id); flip(render); }},
-          h("span",{class:"tick"},svgEl('<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.2 4L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>')),
-          dia?gem(15):null, h("span",{class:"mt"},p.neu), h("span",{class:"mp"},"+"+(2*m))));
+        h("div",{class:"minirow"},
+          h("span",{class:"ms",title:"Statt: "+p.old},p.old||"–"),
+          h("span",{class:"mn",title:"Neu: "+p.neu},dia?gem(13):null,p.neu),
+          h("span",{class:"mg"},"Geschafft! +"+(2*m)),
+          h("button",{class:"mr","aria-label":"„"+p.neu+"“ zurücksetzen",title:"Zurücksetzen",onclick:()=>flip(()=>setVal(cur,p.id,2))},
+            svgEl('<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'))));
       return h("div",{class:"pair"+(dia?" dia":"")+(v===2?" done":"")+(ws2&&ws2!=="dran"&&v!==2&&v!==1?" optional":""),"data-pid":p.id,style:"--c:"+catColor(p.cat)},
         dia?h("div",{class:"diahead"},gem(18),h("b",null,"Diamant-Gewohnheit"),h("span",null,"doppelte Punkte")):null,
         h("div",{class:"head"},chip(p.cat),h("span",{class:"meta"},meta),
