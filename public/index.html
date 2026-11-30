@@ -67,7 +67,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .swap>div{border-radius:10px;padding:7px 10px;min-width:0;display:flex;flex-direction:column;gap:1px}
 .swap small{font-size:.66rem;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
 .swap .from{background:var(--old-soft);color:var(--old)}
-.swap .from span{text-decoration:line-through;text-decoration-thickness:1px;font-size:.85rem;overflow-wrap:anywhere}
+.swap .from span{font-size:.85rem;overflow-wrap:anywhere;color:color-mix(in srgb,var(--old) 85%,var(--fg))}
 .swap .to{background:var(--new-soft);color:var(--new)}
 .swap .to span{color:var(--fg);font-weight:600;font-size:.92rem;overflow-wrap:anywhere}
 .arr{width:22px;height:22px;align-self:center;color:var(--muted)}
@@ -115,6 +115,9 @@ body.locked{overflow:hidden}
 .sec.mini{background:var(--mid-soft);border-radius:12px;padding:10px 12px}
 .sec.mini .lbl{color:var(--mid)}
 .sec:not(.plan):not(.mini) textarea{border-bottom:1px solid var(--line)}
+.sheetfoot.ask{border-top:1px solid var(--new);flex-direction:column;align-items:stretch}
+.askmsg{font-weight:600;color:var(--new)}
+.sheetfoot.ask .row{justify-content:flex-end}
 .sheetfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;bottom:-18px;background:var(--surface);padding-block:10px 0}
 .pair .neu{font-weight:600;font-size:1rem}
 .segs i{transform-origin:left center}
@@ -720,10 +723,14 @@ const PLAN_RE=/^\s*wenn\s+(.*?),\s*dann\s+(.*?)[.!]?\s*$/i;
 function openEditor(p,fromLib){
   const d=p?Object.assign({},p):{cat:"Sonstiges",old:"",neu:"",plan:"",mini:"",tip:"",freq:0}; d.days=(d.days||[]).slice(); d.dia=!!p&&!fromLib&&p.id===cfg.diamond; d.why=d.why||"";
   const m=PLAN_RE.exec(d.plan||""); d.wenn=m?m[1]:""; d.dann=m?m[2]:(d.plan||"");
-  ed={d,orig:fromLib?null:p,del:false,fresh:true}; renderEditor();
+  ed={d,orig:fromLib?null:p,del:false,fresh:true,init:JSON.stringify(d),ask:false}; renderEditor();
   setTimeout(()=>{const i=document.getElementById(p?"ed-neu":"ed-old"); i&&i.focus();},30);
 }
 function closeEditor(){ ed=null; renderEditor(); }
+function dirty(){ return !!ed&&JSON.stringify(ed.d)!==ed.init; }
+// Schließen nur ohne Datenverlust: bei Änderungen erst nachfragen
+function requestClose(){ if(!dirty()){ closeEditor(); return; } ed.ask=true; renderEditor(); const f=document.querySelector(".sheetfoot"); f&&f.scrollIntoView({block:"end"}); }
+function nudge(){ const s=document.querySelector(".sheet"); if(s&&s.animate&&!RM) s.animate([{transform:"translateY(0)"},{transform:"translateY(-6px)"},{transform:"translateY(0)"}],{duration:220,easing:"ease-out"}); }
 function saveEditor(){
   const d=ed.d; if(!d.neu.trim()){ const i=document.getElementById("ed-neu"); i.focus(); i.classList.add("bad"); return; }
   const w=d.wenn.trim(), t=d.dann.trim();
@@ -744,10 +751,10 @@ function renderEditor(){
   if(!ed){ sheetHost.replaceChildren(); document.body.classList.remove("locked"); return; }
   document.body.classList.add("locked");
   const d=ed.d, col=catColor(d.cat);
-  const el=h("div",{class:"back",onclick:e=>{ if(e.target===e.currentTarget) closeEditor(); }},
+  const el=h("div",{class:"back",onclick:e=>{ if(e.target===e.currentTarget) nudge(); }},
     h("div",{class:"sheet"+(ed.fresh?" in":""),role:"dialog","aria-modal":"true","aria-label":ed.orig?"Gewohnheit bearbeiten":"Neue Gewohnheit",style:"--c:"+col},
       h("div",{class:"sheethead"},h("h2",null,ed.orig?"Gewohnheit bearbeiten":"Neue Gewohnheit"),
-        h("button",{class:"x","aria-label":"Schließen",onclick:closeEditor},"×")),
+        h("button",{class:"x","aria-label":"Schließen",onclick:requestClose},"×")),
       h("div",{class:"sec"},h("div",{class:"lbl"},"Bereich"),
         h("div",{class:"chips"},allCats().map(([c,cc])=>h("button",{class:"chipbtn","aria-pressed":String(d.cat===c),style:"--c:"+cc,onclick:()=>{d.cat=c; renderEditor();}},c)))),
       h("div",{class:"edswap"},
@@ -768,9 +775,13 @@ function renderEditor(){
         h("div",{class:"wd"},h("b",null,"dann"),ta("ed-dann","trinke ich einen Tee","dann"))),
       h("div",{class:"sec mini"},h("label",{class:"lbl",for:"ed-mini"},"Mini-Version ",h("span",null,"für schwache Tage")),ta("ed-mini","z. B. nur 5 Minuten","mini")),
       h("div",{class:"sec"},h("label",{class:"lbl",for:"ed-tip"},"So mache ich es mir leichter ",h("span",null,"optional")),ta("ed-tip","z. B. Snacks gar nicht erst kaufen","tip")),
-      h("div",{class:"sheetfoot"},
+      ed.ask
+      ? h("div",{class:"sheetfoot ask",role:"alert"},
+          h("span",{class:"askmsg"},"Du hast Änderungen gemacht."),
+          h("div",{class:"row"},h("button",{class:"btn danger",onclick:closeEditor},"Verwerfen"),h("button",{class:"btn",onclick:()=>{ed.ask=false; renderEditor();}},"Weiter bearbeiten"),h("button",{class:"btn primary",onclick:saveEditor},"Speichern")))
+      : h("div",{class:"sheetfoot"},
         ed.orig?h("button",{class:"btn danger",onclick:deleteEditor},ed.del?"Wirklich löschen?":"Löschen"):h("span"),
-        h("div",{class:"row"},h("button",{class:"btn",onclick:closeEditor},"Abbrechen"),h("button",{class:"btn primary",onclick:saveEditor},"Speichern")))
+        h("div",{class:"row"},h("button",{class:"btn",onclick:requestClose},"Schließen"),h("button",{class:"btn primary",onclick:saveEditor},"Speichern")))
     ));
   // Fokus und Scroll erhalten, wenn neu gerendert wird
   const act=document.activeElement&&document.activeElement.id; const sc=sheetHost.querySelector(".sheet"); const top=sc?sc.scrollTop:0;
@@ -778,7 +789,7 @@ function renderEditor(){
   el.querySelectorAll("textarea").forEach(grow);
   const ns=el.querySelector(".sheet"); ns.scrollTop=top; if(act){const a=document.getElementById(act); a&&a.focus();}
 }
-document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&ed) closeEditor(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&ed) requestClose(); });
 
 // ---------- Render ----------
 const viewEl=document.getElementById("view");
