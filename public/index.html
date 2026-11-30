@@ -42,18 +42,20 @@ h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
 h1{font-size:2rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
 h2{font-size:1.05rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.navrow{display:flex;justify-content:center}
 .tabs .themebtn{flex:none;width:40px;padding:0;display:grid;place-items:center;color:var(--muted);border-right:1px solid var(--line);border-radius:9px 4px 4px 9px}
 .tabs .themebtn:hover{color:var(--new)}
 .sub{color:var(--muted);font-size:.85rem}
 .tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px}
-.tabs button{flex:1;border:0;background:transparent;color:var(--muted);font:600 .9rem var(--body);padding:9px 6px;border-radius:9px;cursor:pointer}
-.tabs button[aria-selected="true"]{background:var(--new-soft);color:var(--fg)}
+.tabs button{border:0;background:transparent;color:var(--muted);font:600 .9rem var(--body);padding:9px 6px;border-radius:9px;cursor:pointer}
+.tab{flex:1;min-width:0;display:flex;align-items:center;border-radius:9px;transition:flex-grow .25s ease}
+.tab .tl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab .nv{display:none;flex:none;width:30px;padding:9px 0;font-size:1.15rem;line-height:1;color:var(--fg)}
+.tab .nv:hover:not(:disabled){color:var(--new)}
+.tab .nv:disabled{opacity:.3;cursor:default}
+.tab.on{background:var(--new-soft);flex-grow:2.3}
+.tab.on .tl{color:var(--fg);padding-inline:2px}
+.tab.on .nv{display:block}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.daynav{display:flex;align-items:center;gap:8px}
-.daynav button{border:1px solid var(--line);background:var(--surface);color:var(--fg);width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:1rem}
-.daynav button:disabled{opacity:.35;cursor:default}
-.daynav .d{font-weight:600;min-width:11.5em;text-align:center}
 .score{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .score div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .score b{display:block;font:700 1.7rem var(--display);font-variant-numeric:tabular-nums}
@@ -299,18 +301,11 @@ summary{cursor:pointer;font-weight:600}
       <div class="sub">Jeden Tag alles auf 2. Ein Tipp pro Gewohnheit.</div>
     </div>
   </div>
-  <div class="navrow">
-    <div class="daynav" id="daynav">
-      <button id="prev" aria-label="Vorheriger Tag">‹</button>
-      <span class="d" id="daylabel"></span>
-      <button id="next" aria-label="Nächster Tag">›</button>
-    </div>
-  </div>
   <div class="tabs" role="tablist">
     <button id="themebtn" class="themebtn" aria-label="Hell/Dunkel umschalten" title="Hell/Dunkel umschalten"></button>
-    <button role="tab" data-tab="heute" aria-selected="true">Heute</button>
-    <button role="tab" data-tab="woche" aria-selected="false">Woche</button>
-    <button role="tab" data-tab="plan" aria-selected="false">Plan</button>
+    <div class="tab" data-for="heute"><button class="nv" data-dir="-1" aria-label="Vorheriger Tag">‹</button><button class="tl" role="tab" data-tab="heute" aria-selected="true">Heute</button><button class="nv" data-dir="1" aria-label="Nächster Tag">›</button></div>
+    <div class="tab" data-for="woche"><button class="nv" data-dir="-1" aria-label="Vorherige Woche">‹</button><button class="tl" role="tab" data-tab="woche" aria-selected="false">Woche</button><button class="nv" data-dir="1" aria-label="Nächste Woche">›</button></div>
+    <div class="tab" data-for="plan"><button class="tl" role="tab" data-tab="plan" aria-selected="false">Plan</button></div>
   </div>
   <main id="view"></main>
   <div class="note" id="storenote">Wird geladen …</div>
@@ -901,17 +896,15 @@ paintThemeBtn();
 // ---------- Render ----------
 const viewEl=document.getElementById("view");
 function render(){
-  document.querySelectorAll(".tabs button[data-tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===tab)));
-  document.getElementById("daynav").hidden = tab==="plan";
-  if(tab==="woche"){
-    document.getElementById("daylabel").textContent=wlabel(curWk);
-    document.getElementById("next").disabled = curWk>=monday(today);
-    document.getElementById("prev").disabled = diff(monday(today),curWk)>=7*52;
-  } else {
-    document.getElementById("daylabel").textContent=label(cur);
-    document.getElementById("next").disabled = cur>=today;
-    document.getElementById("prev").disabled = diff(today,cur)>=60;
-  }
+  document.querySelectorAll(".tabs .tab").forEach(t=>{ const k=t.dataset.for, on=k===tab; t.classList.toggle("on",on);
+    const tl=t.querySelector(".tl"); tl.setAttribute("aria-selected",String(on));
+    const cd=parse(cur);
+    tl.textContent = k==="heute" ? (on&&cur!==today?WD[cd.getDay()]+" "+cd.getDate()+"."+(cd.getMonth()+1)+".":"Heute")
+                   : k==="woche" ? (on&&curWk!==monday(today)?(curWk===add(monday(today),-7)?"Vorwoche":"KW "+kw(curWk)):"Woche") : "Plan";
+    tl.title = k==="heute"?label(cur):k==="woche"?wlabel(curWk):"";
+    const [pv,nx]=t.querySelectorAll(".nv"); if(!pv) return;
+    if(k==="woche"){ nx.disabled=curWk>=monday(today); pv.disabled=diff(monday(today),curWk)>=7*52; }
+    else { nx.disabled=cur>=today; pv.disabled=diff(today,cur)>=60; } });
   const open=[...viewEl.querySelectorAll("details")].map(d=>d.open);
   const content = tab==="heute"?viewHeute():tab==="woche"?viewWoche():viewPlan();
   const box=h("div",{style:"display:flex;flex-direction:column;gap:16px"},content);
@@ -924,8 +917,8 @@ function render(){
   if(tab==="plan") viewEl.querySelectorAll("details").forEach((d,i)=>{ if(open[i]) d.open=true; });
 }
 document.querySelectorAll(".tabs button[data-tab]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.tab; render();}));
-document.getElementById("prev").addEventListener("click",()=>{ if(tab==="woche") curWk=add(curWk,-7); else cur=add(cur,-1); render();});
-document.getElementById("next").addEventListener("click",()=>{ if(tab==="woche"){ if(curWk<monday(today)) curWk=add(curWk,7); } else if(cur<today) cur=add(cur,1); render();});
+document.querySelectorAll(".tabs .nv").forEach(b=>b.addEventListener("click",()=>{ const dir=Number(b.dataset.dir);
+  if(tab==="woche"){ if(dir<0||curWk<monday(today)) curWk=add(curWk,7*dir); } else if(dir<0||cur<today) cur=add(cur,dir); render(); }));
 render();
 
 // ---------- Storage (Server-API) ----------
