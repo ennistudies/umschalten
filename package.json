@@ -1,0 +1,9 @@
+{
+  "name": "umschalten",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Gewohnheits-Tauscher: alte gegen neue Verhaltensweisen, Punkte, Wochenvergleich.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "dev": "APP_PASSWORD=test node server.js" },
+  "engines": { "node": ">=20" }
+}
