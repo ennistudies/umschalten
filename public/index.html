@@ -43,8 +43,8 @@ h1{font-size:2rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
 h2{font-size:1.05rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .navrow{display:flex;justify-content:center}
-.themebtn{flex:none;width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;display:grid;place-items:center}
-.themebtn:hover{border-color:var(--new);color:var(--new)}
+.tabs .themebtn{flex:none;width:40px;padding:0;display:grid;place-items:center;color:var(--muted);border-right:1px solid var(--line);border-radius:9px 4px 4px 9px}
+.tabs .themebtn:hover{color:var(--new)}
 .sub{color:var(--muted);font-size:.85rem}
 .tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px}
 .tabs button{flex:1;border:0;background:transparent;color:var(--muted);font:600 .9rem var(--body);padding:9px 6px;border-radius:9px;cursor:pointer}
@@ -144,8 +144,21 @@ body.locked{overflow:hidden}
 .dmid{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
 .dock .segs i{height:10px}
 .dock .msg{font-size:.82rem}
+.chartcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px 4px;display:flex;flex-direction:column;gap:4px}
+.charthead{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}
+.charthead b{color:var(--fg);font-variant-numeric:tabular-nums;font-weight:600}
+.charthead b.up{color:var(--new)} .charthead b.down{color:var(--old)}
+.charthead .ttl{color:var(--fg);font-weight:600;text-transform:uppercase;letter-spacing:.08em;font-size:.72rem;margin-right:auto}
 .statcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
 .pair.optional{border-style:dashed}
+.pair.mini{padding:0;gap:0;border-left-width:4px}
+.minibtn{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:9px 14px;cursor:pointer;border-radius:12px}
+.minibtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.minibtn .tick{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--new);color:var(--bg);flex:none}
+.pair.dia .minibtn .tick{background:var(--dia)}
+.minibtn .mt{flex:1;min-width:0;font-weight:500;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.minibtn .mp{font:700 .95rem var(--display);color:var(--new);letter-spacing:.03em}
+.pair.dia .minibtn .mp{color:var(--dia)}
 .pair.dia{position:relative;border:1px solid transparent;background:linear-gradient(var(--surface),var(--surface)) padding-box,linear-gradient(135deg,var(--dia),#3d6b80 35%,var(--dia) 55%,#2a4756 80%,var(--dia)) border-box;background-size:100% 100%,300% 300%;box-shadow:0 0 28px rgba(140,220,255,.12);border-left-width:1px}
 @media (prefers-reduced-motion:no-preference){.pair.dia{animation:facet 7s linear infinite}}
 @keyframes facet{to{background-position:0 0,300% 300%}}
@@ -285,7 +298,6 @@ summary{cursor:pointer;font-weight:600}
       <h1>Umschalten</h1>
       <div class="sub">Jeden Tag alles auf 2. Ein Tipp pro Gewohnheit.</div>
     </div>
-    <button id="themebtn" class="themebtn" aria-label="Hell/Dunkel umschalten" title="Hell/Dunkel umschalten"></button>
   </div>
   <div class="navrow">
     <div class="daynav" id="daynav">
@@ -295,6 +307,7 @@ summary{cursor:pointer;font-weight:600}
     </div>
   </div>
   <div class="tabs" role="tablist">
+    <button id="themebtn" class="themebtn" aria-label="Hell/Dunkel umschalten" title="Hell/Dunkel umschalten"></button>
     <button role="tab" data-tab="heute" aria-selected="true">Heute</button>
     <button role="tab" data-tab="woche" aria-selected="false">Woche</button>
     <button role="tab" data-tab="plan" aria-selected="false">Plan</button>
@@ -438,10 +451,23 @@ function recommendations(){
 }
 
 // ---------- Actions ----------
+const expanded=new Set(), justDone=new Set();
 function setVal(date,key,v){ const d=days[date]||(days[date]={s:{}}); if(!d.s)d.s={};
   const before=progressState(); let nv=v;
-  if(d.s[key]===v){ delete d.s[key]; nv=null; } else d.s[key]=v; render(); store&&store.saveDay(date,d.s);
+  if(d.s[key]===v){ delete d.s[key]; nv=null; } else d.s[key]=v;
+  expanded.delete(key);
+  if(nv===2){ justDone.add(key); setTimeout(()=>{ if(justDone.delete(key)&&tab==="heute") flip(render); },RM?0:900); }
+  render(); store&&store.saveDay(date,d.s);
   try{ celebrate(key,nv,before); }catch(e){} }
+// FLIP: Karten gleiten von ihrer alten an die neue Position; eingeklappte Karten blenden kompakt ein
+function flip(mutate){
+  const before=new Map(); viewEl.querySelectorAll(".pair[data-pid]").forEach(el=>before.set(el.dataset.pid,{r:el.getBoundingClientRect(),mini:el.classList.contains("mini")}));
+  mutate(); if(RM||!document.body.animate) return;
+  viewEl.querySelectorAll(".pair[data-pid]").forEach(el=>{ const b=before.get(el.dataset.pid); if(!b) return; const a=el.getBoundingClientRect();
+    const changed=b.mini!==el.classList.contains("mini"), dy=b.r.top-a.top;
+    if(changed) el.animate([{opacity:0,transform:"translateY("+(dy*.5)+"px) scaleY(.7)",transformOrigin:"top"},{opacity:1,transform:"none",transformOrigin:"top"}],{duration:420,easing:"cubic-bezier(.2,.8,.2,1)"});
+    else if(Math.abs(dy)>1) el.animate([{transform:"translateY("+dy+"px)"},{transform:"none"}],{duration:480,easing:"cubic-bezier(.2,.8,.2,1)"}); });
+}
 function saveCfg(){ store&&store.saveCfg(cfg); }
 function uid(){ return "p"+Math.random().toString(36).slice(2,8); }
 
@@ -458,7 +484,10 @@ function viewHeute(){
   const a=weekPts(wsT,idxT), b=weekPts(add(wsT,-7),idxT);
   const delta=a.t-b.t;
   const frag=[];
-  frag.push(progressBlock(ws,idx,a,delta));
+  { const fulls=weekDates(ws).slice(0,idx+1).filter(fullDay).length;
+    frag.push(lineChart(Array.from({length:7},(_,i)=>{ const d=add(cur,i-6), dd=parse(d);
+      return {label:d===today?"Heute":WD[dd.getDay()]+" "+dd.getDate()+".", value:dayPts(d), max:dayMax(d), hi:dayMax(d)>0&&fullDay(d), cur:d===cur}; }),
+      "Punkte der letzten 7 Tage",[h("span",{class:"ttl"},"Letzte 7 Tage"),statItem("Volle Tage",fulls+"/"+(idx+1)),statItem("Woche",a.t+" Pkt"),statItem("vs. Vorwoche",(delta>0?"+":"")+delta,delta>0?"up":delta<0?"down":"")])); }
   if(cur===today) frag.push(h("div",{class:"tips"},recommendations().map(r=>h("div",{class:"tip "+r.k},r.t,h("small",null,r.s)))));
   frag.push(h("div",{class:"list"},
     sortedPairs().map(p=>{
@@ -467,6 +496,10 @@ function viewHeute(){
       if(p.freq){ const r=pairWeek(p,ws,idx); ws2=weekStatus(p,cur); const k=v===2||v===1?"erledigt":ws2;
         meta=[(r.count%1?r.count.toFixed(1):r.count)+"/"+p.freq+" ",h("span",{class:"pill "+k},k==="erledigt"?"erledigt":k==="dran"?"heute dran":k==="erreicht"?"Ziel erreicht":"optional")]; }
       else { const s=streak(p); meta=s.n?s.n+" "+s.unit+" am Stück":"täglich"; }
+      if(v===2&&!expanded.has(p.id)&&!justDone.has(p.id)) return h("div",{class:"pair mini done"+(dia?" dia":""),"data-pid":p.id,style:"--c:"+catColor(p.cat)},
+        h("button",{class:"minibtn","aria-label":p.neu+": geschafft. Zum Ändern antippen.",onclick:()=>{ expanded.add(p.id); flip(render); }},
+          h("span",{class:"tick"},svgEl('<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.2 4L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>')),
+          dia?gem(15):null, h("span",{class:"mt"},p.neu), h("span",{class:"mp"},"+"+(2*m))));
       return h("div",{class:"pair"+(dia?" dia":"")+(v===2?" done":"")+(ws2&&ws2!=="dran"&&v!==2&&v!==1?" optional":""),"data-pid":p.id,style:"--c:"+catColor(p.cat)},
         dia?h("div",{class:"diahead"},gem(18),h("b",null,"Diamant-Gewohnheit"),h("span",null,"doppelte Punkte")):null,
         h("div",{class:"head"},chip(p.cat),h("span",{class:"meta"},meta),
@@ -479,10 +512,6 @@ function viewHeute(){
       );
     })
   ));
-  frag.push(h("h2",null,"Letzte 7 Tage"));
-  frag.push(barChart(Array.from({length:7},(_,i)=>{ const d=add(cur,i-6), dd=parse(d), mx=dayMax(d), v=dayPts(d);
-    return {label:i===6&&d===today?"Heute":WD[dd.getDay()], sub:dd.getDate()+"."+(dd.getMonth()+1)+".", value:v, max:mx, hi:mx>0&&fullDay(d), cur:d===cur}; }),"Punkte der letzten 7 Tage"));
-  frag.push(h("p",{class:"note"},"Grauer Balken = möglich, Messing = erreicht. Volle Tage leuchten."));
   frag.push(h("button",{class:"addbig",onclick:()=>openEditor(null)},"+ Neue Gewohnheit"));
   return frag;
 }
@@ -540,14 +569,10 @@ function viewWoche(){
   const a=weekPts(ws,idx), b=weekPts(pw,6), bs=weekPts(pw,idx);
   const hist=[]; for(let i=7;i>=0;i--){ const w=add(ws,-7*i); const r=weekPts(w,i===0?idx:6); hist.push({w,pct:r.m?r.pairsT/r.m:0,t:r.t}); }
   const frag=[];
-  frag.push(h("div",{class:"score"},
-    h("div",null,h("b",null,a.t),h("span",null,"Punkte der Woche")),
-    h("div",null,h("b",null,bs.t),h("span",null,idx<6?"Vorwoche bis "+WD[(idx+1)%7]:"Vorwoche")),
-    h("div",null,h("b",{class:a.t>bs.t?"up":a.t<bs.t?"down":""},(a.t-bs.t>0?"+":"")+(a.t-bs.t)),h("span",null,"Differenz"))));
-  frag.push(h("h2",null,"Punkte, letzte 4 Wochen"));
-  frag.push(barChart([3,2,1,0].map(k=>{ const w=add(ws,-7*k), running=w===monday(today), r=weekPts(w,running?diff(today,w):6), full=weekPts(w,6);
-    const a1=parse(w), a2=parse(add(w,6));
-    return {label:k===0?(running?"Diese Woche":"KW "+kw(w)):"KW "+kw(w), sub:a1.getDate()+"."+(a1.getMonth()+1)+".–"+a2.getDate()+"."+(a2.getMonth()+1)+".", value:r.t, max:full.m, hi:k===0, cur:k===0}; }),"Wochenpunkte der letzten 4 Wochen"));
+  const dlt=a.t-bs.t;
+  frag.push(lineChart([3,2,1,0].map(k=>{ const w=add(ws,-7*k), running=w===monday(today), r=weekPts(w,running?diff(today,w):6), full=weekPts(w,6);
+    return {label:k===0&&running?"Diese Woche":"KW "+kw(w), value:r.t, max:full.m, hi:false, cur:k===0}; }),"Wochenpunkte der letzten 4 Wochen",
+    [h("span",{class:"ttl"},"Punkte, 4 Wochen"),statItem("Diese Woche",a.t+" Pkt"),statItem(idx<6?"Vorwoche bis "+WD[(idx+1)%7]:"Vorwoche",bs.t+" Pkt"),statItem("Differenz",(dlt>0?"+":"")+dlt,dlt>0?"up":dlt<0?"down":"")]));
   frag.push(h("div",{class:"tablewrap"},h("table",null,
     h("thead",null,h("tr",null,h("th",null,"Gewohnheit"),h("th",null,"Quote"),h("th",{style:"text-align:right"},"Jetzt"),h("th",{style:"text-align:right"},"Vorw."))),
     h("tbody",null,rows.map(r=>h("tr",null,
@@ -556,13 +581,37 @@ function viewWoche(){
       h("td",{class:"n "+(r.pa>r.pbs?"up":r.pa<r.pbs?"down":"")},Math.round(r.pa*100)+" %"),
       h("td",{class:"n"},Math.round(r.pb*100)+" %"))))
   )));
-  frag.push(h("h2",null,"Verlauf über 8 Wochen"));
-  frag.push(chart(hist));
+  frag.push(lineChart(hist.map((d,i)=>{ const dd=parse(d.w); return {label:dd.getDate()+"."+(dd.getMonth()+1)+".", value:Math.round(d.pct*100), max:100, cur:i===hist.length-1}; }),
+    "Wochenquote der letzten 8 Wochen in Prozent",[h("span",{class:"ttl"},"Quote, 8 Wochen")],"%"));
   frag.push(h("p",{class:"note"},"Prozent = erreichte Punkte. Bei Wochenzielen (z. B. 3× Training) zählt das volle Ziel."));
   return frag;
 }
 
 // Balkendiagramm: Geisterbalken = mögliches Maximum, Messing = erreicht, Zahl darüber
+// Liniendiagramm mit Fläche: x = Zeit, y = Punkte. Gestrichelt = mögliches Maximum.
+let chartN=0;
+function lineChart(items,aria,head,unit){
+  const W=360,H=92,pl=12,pr=12,pt=16,pb=18,iw=W-pl-pr,ih=H-pt-pb; const ns="http://www.w3.org/2000/svg"; const id="g"+(++chartN);
+  const s=(t,a)=>{const e=document.createElementNS(ns,t); for(const k in a)e.setAttribute(k,a[k]); return e;};
+  const svg=s("svg",{viewBox:"0 0 "+W+" "+H,width:"100%",role:"img","aria-label":aria});
+  const ymax=Math.max(1,...items.map(i=>Math.max(i.value,i.max||0)));
+  const X=i=>pl+(items.length===1?iw/2:iw*i/(items.length-1)), Y=v=>pt+ih-ih*v/ymax;
+  const defs=s("defs",{}); const g=s("linearGradient",{id,x1:0,y1:0,x2:0,y2:1});
+  g.append(s("stop",{offset:"0%","stop-color":"var(--new)","stop-opacity":".38"})); g.append(s("stop",{offset:"100%","stop-color":"var(--new)","stop-opacity":"0"}));
+  defs.append(g); svg.append(defs);
+  svg.append(s("line",{x1:pl,x2:W-pr,y1:pt+ih,y2:pt+ih,stroke:"var(--line)"}));
+  if(items.some(i=>i.max)) svg.append(s("polyline",{points:items.map((d,i)=>X(i)+","+Y(d.max||0)).join(" "),fill:"none",stroke:"var(--muted)","stroke-width":1,"stroke-dasharray":"3 4",opacity:".55"}));
+  const pts=items.map((d,i)=>[X(i),Y(d.value)]);
+  svg.append(s("path",{d:"M"+pts[0][0]+","+(pt+ih)+" L"+pts.map(p=>p.join(",")).join(" L")+" L"+pts[pts.length-1][0]+","+(pt+ih)+" Z",fill:"url(#"+id+")"}));
+  svg.append(s("polyline",{points:pts.map(p=>p.join(",")).join(" "),fill:"none",stroke:"var(--new)","stroke-width":2.2,"stroke-linejoin":"round","stroke-linecap":"round"}));
+  items.forEach((d,i)=>{ const [x,y]=pts[i];
+    svg.append(s("circle",{cx:x,cy:y,r:d.hi?4.5:d.cur?4:2.8,fill:d.hi?"var(--new)":"var(--surface)",stroke:"var(--new)","stroke-width":d.cur?2.4:1.6}));
+    const last=items.length-1, anc=i===0?"start":i===last?"end":"middle", ax=i===0?x-4:i===last?x+4:x;
+    const vt=s("text",{x:ax,y:y-7,"text-anchor":anc,"font-size":10.5,"font-weight":700,fill:d.hi||d.cur?"var(--new)":"var(--fg)","font-family":"var(--display)"}); vt.textContent=d.value+(unit||""); svg.append(vt);
+    const l=s("text",{x:ax,y:H-4,"text-anchor":anc,"font-size":9.5,"font-weight":d.cur?700:400,fill:d.cur?"var(--fg)":"var(--muted)"}); l.textContent=d.label; svg.append(l); });
+  return h("div",{class:"chartcard"},head?h("div",{class:"charthead"},head):null,svg);
+}
+function statItem(lbl,val,cls){ return h("span",null,lbl+" ",h("b",{class:cls||""},val)); }
 function barChart(items,aria){
   const W=360,H=200,pl=4,pr=4,pt=24,pb=38,iw=W-pl-pr,ih=H-pt-pb; const ns="http://www.w3.org/2000/svg";
   const s=(t,a)=>{const e=document.createElementNS(ns,t); for(const k in a)e.setAttribute(k,a[k]); return e;};
@@ -721,7 +770,7 @@ function flyTo(fromEl,toEl,txt,delay,strong,done,dia){
     {duration:strong?900:650,delay:delay||0,easing:"cubic-bezier(.45,0,.35,1)",fill:"backwards"});
   an.onfinish=()=>{ t.remove(); done&&done(); };
 }
-function celebrate(pid,v,before){
+function celebrate(pid,v,before){ if(tab!=="heute") return;
   const card=viewEl.querySelector('.pair[data-pid="'+pid+'"]');
   const after=progressState(); const L=lvl(); const strong=L>=3;
   const num=document.getElementById("dnum"); const seg=dock.querySelector('.segs i[data-pid="'+pid+'"]');
@@ -852,7 +901,7 @@ paintThemeBtn();
 // ---------- Render ----------
 const viewEl=document.getElementById("view");
 function render(){
-  document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===tab)));
+  document.querySelectorAll(".tabs button[data-tab]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===tab)));
   document.getElementById("daynav").hidden = tab==="plan";
   if(tab==="woche"){
     document.getElementById("daylabel").textContent=wlabel(curWk);
@@ -874,7 +923,7 @@ function render(){
   renderDock();
   if(tab==="plan") viewEl.querySelectorAll("details").forEach((d,i)=>{ if(open[i]) d.open=true; });
 }
-document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.tab; render();}));
+document.querySelectorAll(".tabs button[data-tab]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.tab; render();}));
 document.getElementById("prev").addEventListener("click",()=>{ if(tab==="woche") curWk=add(curWk,-7); else cur=add(cur,-1); render();});
 document.getElementById("next").addEventListener("click",()=>{ if(tab==="woche"){ if(curWk<monday(today)) curWk=add(curWk,7); } else if(cur<today) cur=add(cur,1); render();});
 render();
