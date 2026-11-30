@@ -233,6 +233,7 @@ body.locked{overflow:hidden}
 .pair .old{color:var(--old);font-size:.85rem}
 .pair .hint{font-size:.82rem;color:var(--hint-fg);background:var(--hint);border-radius:8px;padding:6px 9px}
 .pair .hint.mini{color:var(--mid);background:var(--mid-soft)}
+.pair .hint.easy{color:var(--fg);background:var(--raise);border-left:3px solid var(--new);border-radius:0 8px 8px 0;margin-top:-4px}
 .pair .hint b{font-weight:600}
 .pair .meta{font-size:.78rem;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 .scale{display:grid;grid-template-columns:1fr 1fr 1.7fr;gap:6px}
@@ -473,9 +474,11 @@ function uid(){ return "p"+Math.random().toString(36).slice(2,8); }
 function hintFor(p,v){
   if(v===2) return null; // erledigt: nichts lenkt ab
   const yAlt=val(add(cur,-1),p.id)===0;
-  if((v===0||v===1||yAlt) && p.mini) return h("div",{class:"hint mini"},h("b",null,"Mini-Version: "),p.mini);
-  if(p.plan) return h("div",{class:"hint"},h("b",null,"Dein Plan: "),p.plan);
-  return null;
+  const out=[];
+  if((v===0||v===1||yAlt) && p.mini) out.push(h("div",{class:"hint mini"},h("b",null,"Mini-Version: "),p.mini));
+  else if(p.plan) out.push(h("div",{class:"hint"},h("b",null,"Dein Plan: "),p.plan));
+  if(p.tip) out.push(h("div",{class:"hint easy"},h("b",null,"Das macht es mir einfacher: "),p.tip));
+  return out.length?out:null;
 }
 function viewHeute(){
   const ws=monday(cur), idx=diff(cur,ws), wsT=monday(today), idxT=diff(today,wsT);
@@ -869,7 +872,7 @@ function renderEditor(){
         h("div",{class:"wd"},h("b",null,"Wenn"),ta("ed-wenn","ich nach dem Essen Lust auf Süßes bekomme","wenn")),
         h("div",{class:"wd"},h("b",null,"dann"),ta("ed-dann","trinke ich einen Tee","dann"))),
       h("div",{class:"sec mini"},h("label",{class:"lbl",for:"ed-mini"},"Mini-Version ",h("span",null,"für schwache Tage")),ta("ed-mini","z. B. nur 5 Minuten","mini")),
-      h("div",{class:"sec"},h("label",{class:"lbl",for:"ed-tip"},"So mache ich es mir leichter ",h("span",null,"optional")),ta("ed-tip","z. B. Snacks gar nicht erst kaufen","tip")),
+      h("div",{class:"sec"},h("label",{class:"lbl",for:"ed-tip"},"Das macht es mir einfacher ",h("span",null,"steht auf der Karte unter deinem Plan")),ta("ed-tip","z. B. Snacks gar nicht erst kaufen","tip")),
       ed.ask
       ? h("div",{class:"sheetfoot ask",role:"alert"},
           h("span",{class:"askmsg"},"Du hast Änderungen gemacht."),
