@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Umschalten</title>
 <meta name="theme-color" content="#0e1215">
+<script>try{var t=localStorage.getItem("umschalten-theme");if(t==="light"){document.documentElement.setAttribute("data-theme","light");}}catch(e){}</script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-192.png">
@@ -26,6 +27,13 @@ img{max-width:100%}
   --body:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
   color-scheme:dark;
 }
+:root[data-theme="light"]{
+  --bg:#f4f2ed; --surface:#ffffff; --raise:#f1eee7; --fg:#1d2226; --muted:#626c74; --line:#e0dbd1;
+  --new:#b8862a; --new-soft:#f7edd5; --new-glow:rgba(184,134,42,.28);
+  --old:#b0523d; --old-soft:#f9e7e1; --mid:#4c7591; --mid-soft:#e4edf3;
+  --accent:#b8862a; --dia:#1f84b5; --dia-soft:#e2f2fa; --dia-glow:rgba(31,132,181,.25); --hint:#edf3f7; --hint-fg:#3a6482;
+  color-scheme:light;
+}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.45}
@@ -33,7 +41,10 @@ body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px
 h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
 h1{font-size:2rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
 h2{font-size:1.05rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.navrow{display:flex;justify-content:center}
+.themebtn{flex:none;width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;display:grid;place-items:center}
+.themebtn:hover{border-color:var(--new);color:var(--new)}
 .sub{color:var(--muted);font-size:.85rem}
 .tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px}
 .tabs button{flex:1;border:0;background:transparent;color:var(--muted);font:600 .9rem var(--body);padding:9px 6px;border-radius:9px;cursor:pointer}
@@ -134,7 +145,7 @@ body.locked{overflow:hidden}
 .dock .segs i{height:10px}
 .dock .msg{font-size:.82rem}
 .statcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
-.pair.optional{opacity:.62}
+.pair.optional{border-style:dashed}
 .pair.dia{position:relative;border:1px solid transparent;background:linear-gradient(var(--surface),var(--surface)) padding-box,linear-gradient(135deg,var(--dia),#3d6b80 35%,var(--dia) 55%,#2a4756 80%,var(--dia)) border-box;background-size:100% 100%,300% 300%;box-shadow:0 0 28px rgba(140,220,255,.12);border-left-width:1px}
 @media (prefers-reduced-motion:no-preference){.pair.dia{animation:facet 7s linear infinite}}
 @keyframes facet{to{background-position:0 0,300% 300%}}
@@ -172,13 +183,16 @@ body.locked{overflow:hidden}
 .diatoggle.on .sw2{background:color-mix(in srgb,var(--dia) 35%,transparent)}
 .diatoggle.on .sw2::after{transform:translateX(16px);background:var(--dia)}
 .whylbl{display:flex;flex-direction:column;gap:4px;padding:0 14px 12px;font-size:.78rem;color:var(--dia);font-weight:600}
-.pair.optional:hover,.pair.optional:focus-within{opacity:1}
+.pill{display:inline-block;font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;padding:2px 8px;border-radius:999px;margin-left:4px;vertical-align:1px}
+.pill.optional{color:var(--mid);background:var(--mid-soft);border:1px dashed var(--mid)}
+.pill.dran{color:var(--new);background:var(--new-soft)}
+.pill.erreicht,.pill.erledigt{color:var(--muted);background:var(--raise)}
 .wdseg{grid-template-columns:repeat(7,1fr)}
 .fx .conf{position:absolute;border-radius:1px;box-shadow:none}
 .fx .float.huge{font-size:3.4rem;text-shadow:0 0 30px var(--new-glow),0 0 60px var(--new-glow)}
 .bigmsg{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center;max-width:90vw}
 .bigmsg b{white-space:nowrap;font:700 clamp(2.6rem,13vw,6rem)/0.95 var(--display);color:var(--new);text-transform:uppercase;letter-spacing:.08em;text-shadow:0 0 30px var(--new-glow),0 0 80px var(--new-glow),0 4px 0 #6b4f18}
-.bigmsg span{font:600 1.1rem var(--body);color:var(--fg);background:rgba(14,18,21,.75);padding:6px 14px;border-radius:999px}
+.bigmsg span{font:600 1.1rem var(--body);color:var(--fg);background:color-mix(in srgb,var(--surface) 85%,transparent);padding:6px 14px;border-radius:999px}
 .fx .float{position:absolute;font:700 1.3rem var(--display);color:var(--new);text-shadow:0 0 12px var(--new-glow);letter-spacing:.04em}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);opacity:0;background:var(--raise);color:var(--fg);border:1px solid var(--line);padding:11px 18px;border-radius:999px;font-weight:600;font-size:.92rem;z-index:90;transition:transform .3s cubic-bezier(.3,1.4,.5,1),opacity .25s;max-width:calc(100% - 32px);text-align:center;pointer-events:none}
 .toast.show{transform:translate(-50%,0);opacity:1}
@@ -271,6 +285,9 @@ summary{cursor:pointer;font-weight:600}
       <h1>Umschalten</h1>
       <div class="sub">Jeden Tag alles auf 2. Ein Tipp pro Gewohnheit.</div>
     </div>
+    <button id="themebtn" class="themebtn" aria-label="Hell/Dunkel umschalten" title="Hell/Dunkel umschalten"></button>
+  </div>
+  <div class="navrow">
     <div class="daynav" id="daynav">
       <button id="prev" aria-label="Vorheriger Tag">‹</button>
       <span class="d" id="daylabel"></span>
@@ -447,7 +464,8 @@ function viewHeute(){
     sortedPairs().map(p=>{
       const v=val(cur,p.id); let meta; const dia=isDia(p), m=mult(p);
       let ws2=null;
-      if(p.freq){ const r=pairWeek(p,ws,idx); ws2=weekStatus(p,cur); meta=(r.count%1?r.count.toFixed(1):r.count)+"/"+p.freq+" · "+(v===2||v===1?"heute erledigt":ws2==="dran"?"heute dran":ws2==="erreicht"?"Ziel erreicht":"heute optional"); }
+      if(p.freq){ const r=pairWeek(p,ws,idx); ws2=weekStatus(p,cur); const k=v===2||v===1?"erledigt":ws2;
+        meta=[(r.count%1?r.count.toFixed(1):r.count)+"/"+p.freq+" ",h("span",{class:"pill "+k},k==="erledigt"?"erledigt":k==="dran"?"heute dran":k==="erreicht"?"Ziel erreicht":"optional")]; }
       else { const s=streak(p); meta=s.n?s.n+" "+s.unit+" am Stück":"täglich"; }
       return h("div",{class:"pair"+(dia?" dia":"")+(v===2?" done":"")+(ws2&&ws2!=="dran"&&v!==2&&v!==1?" optional":""),"data-pid":p.id,style:"--c:"+catColor(p.cat)},
         dia?h("div",{class:"diahead"},gem(18),h("b",null,"Diamant-Gewohnheit"),h("span",null,"doppelte Punkte")):null,
@@ -461,6 +479,10 @@ function viewHeute(){
       );
     })
   ));
+  frag.push(h("h2",null,"Letzte 7 Tage"));
+  frag.push(barChart(Array.from({length:7},(_,i)=>{ const d=add(cur,i-6), dd=parse(d), mx=dayMax(d), v=dayPts(d);
+    return {label:i===6&&d===today?"Heute":WD[dd.getDay()], sub:dd.getDate()+"."+(dd.getMonth()+1)+".", value:v, max:mx, hi:mx>0&&fullDay(d), cur:d===cur}; }),"Punkte der letzten 7 Tage"));
+  frag.push(h("p",{class:"note"},"Grauer Balken = möglich, Messing = erreicht. Volle Tage leuchten."));
   frag.push(h("button",{class:"addbig",onclick:()=>openEditor(null)},"+ Neue Gewohnheit"));
   return frag;
 }
@@ -522,6 +544,10 @@ function viewWoche(){
     h("div",null,h("b",null,a.t),h("span",null,"Punkte der Woche")),
     h("div",null,h("b",null,bs.t),h("span",null,idx<6?"Vorwoche bis "+WD[(idx+1)%7]:"Vorwoche")),
     h("div",null,h("b",{class:a.t>bs.t?"up":a.t<bs.t?"down":""},(a.t-bs.t>0?"+":"")+(a.t-bs.t)),h("span",null,"Differenz"))));
+  frag.push(h("h2",null,"Punkte, letzte 4 Wochen"));
+  frag.push(barChart([3,2,1,0].map(k=>{ const w=add(ws,-7*k), running=w===monday(today), r=weekPts(w,running?diff(today,w):6), full=weekPts(w,6);
+    const a1=parse(w), a2=parse(add(w,6));
+    return {label:k===0?(running?"Diese Woche":"KW "+kw(w)):"KW "+kw(w), sub:a1.getDate()+"."+(a1.getMonth()+1)+".–"+a2.getDate()+"."+(a2.getMonth()+1)+".", value:r.t, max:full.m, hi:k===0, cur:k===0}; }),"Wochenpunkte der letzten 4 Wochen"));
   frag.push(h("div",{class:"tablewrap"},h("table",null,
     h("thead",null,h("tr",null,h("th",null,"Gewohnheit"),h("th",null,"Quote"),h("th",{style:"text-align:right"},"Jetzt"),h("th",{style:"text-align:right"},"Vorw."))),
     h("tbody",null,rows.map(r=>h("tr",null,
@@ -536,8 +562,27 @@ function viewWoche(){
   return frag;
 }
 
+// Balkendiagramm: Geisterbalken = mögliches Maximum, Messing = erreicht, Zahl darüber
+function barChart(items,aria){
+  const W=360,H=200,pl=4,pr=4,pt=24,pb=38,iw=W-pl-pr,ih=H-pt-pb; const ns="http://www.w3.org/2000/svg";
+  const s=(t,a)=>{const e=document.createElementNS(ns,t); for(const k in a)e.setAttribute(k,a[k]); return e;};
+  const svg=s("svg",{viewBox:"0 0 "+W+" "+H,width:"100%",role:"img","aria-label":aria});
+  const ymax=Math.max(1,...items.map(i=>Math.max(i.value,i.max||0)));
+  svg.append(s("line",{x1:pl,x2:W-pr,y1:pt+ih,y2:pt+ih,stroke:"var(--line)"}));
+  const bw=iw/items.length, w=Math.min(bw*0.62,52);
+  items.forEach((d,i)=>{ const cx=pl+i*bw+bw/2, x=cx-w/2;
+    if(d.max){ const gh=ih*d.max/ymax; svg.append(s("rect",{x,y:pt+ih-gh,width:w,height:gh,rx:4,fill:"var(--raise)",stroke:"var(--line)","stroke-dasharray":d.cur?"4 3":"0"})); }
+    const vh=ih*d.value/ymax;
+    if(d.value>0) svg.append(s("rect",{x,y:pt+ih-vh,width:w,height:vh,rx:4,fill:d.hi?"var(--new)":"color-mix(in srgb,var(--new) 55%,var(--raise))"}));
+    const vt=s("text",{x:cx,y:pt+ih-Math.max(vh,d.max?ih*d.max/ymax:0)-7,"text-anchor":"middle","font-size":14,"font-weight":700,fill:d.hi?"var(--new)":"var(--fg)","font-family":"var(--display)"}); vt.textContent=String(d.value); svg.append(vt);
+    const l1=s("text",{x:cx,y:H-pb+17,"text-anchor":"middle","font-size":11.5,"font-weight":d.cur?700:500,fill:d.cur?"var(--fg)":"var(--muted)"}); l1.textContent=d.label; svg.append(l1);
+    if(d.sub){ const l2=s("text",{x:cx,y:H-pb+32,"text-anchor":"middle","font-size":9.5,fill:"var(--muted)"}); l2.textContent=d.sub; svg.append(l2); }
+  });
+  return h("div",{class:"tablewrap chartbox"},svg);
+}
+function dayMax(date){ let m=0; cfg.pairs.forEach(p=>{ if(dueOn(p,date)) m+=2*mult(p); }); return m; }
 function chart(hist){
-  const W=600,H=170,pl=48,pb=24,pt=12,iw=W-pl-8,ih=H-pt-pb; const ns="http://www.w3.org/2000/svg";
+  const W=360,H=170,pl=36,pb=24,pt=12,iw=W-pl-8,ih=H-pt-pb; const ns="http://www.w3.org/2000/svg";
   const s=(t,a)=>{const e=document.createElementNS(ns,t); for(const k in a)e.setAttribute(k,a[k]); return e;};
   const svg=s("svg",{viewBox:"0 0 "+W+" "+H,width:"100%",role:"img","aria-label":"Wochenquote, 8 Wochen bis zur gewählten Woche"});
   [0,50,100].forEach(g=>{const y=pt+ih-ih*g/100; svg.append(s("line",{x1:pl,x2:W-8,y1:y,y2:y,stroke:"var(--line)"})); const t=s("text",{x:pl-6,y:y+4,"text-anchor":"end","font-size":11,fill:"var(--muted)"}); t.textContent=g+" %"; svg.append(t);});
@@ -551,10 +596,10 @@ function chart(hist){
 function viewPlan(){
   const frag=[];
   frag.push(h("p",{class:"note"},"Tippe auf eine Gewohnheit, um sie zu ändern."+(cfg.diamond?"":" Mach eine davon zu deiner Diamant-Gewohnheit: Sie steht immer oben und zählt doppelt.")));
+  frag.push(h("button",{class:"addbig",onclick:()=>openEditor(null)},"+ Neue Gewohnheit"));
   frag.push(h("div",{class:"list"},sortedPairs().map(p=>h("button",{class:"planrow"+(isDia(p)?" dia":""),style:"--c:"+catColor(p.cat),onclick:()=>openEditor(p)},
     h("div",{class:"head"},isDia(p)?gem(18):null,chip(p.cat),h("span",{class:"meta"},p.freq?p.freq+"× pro Woche":"täglich"),h("span",{class:"edit"},pencil())),
     swap(p)))));
-  frag.push(h("button",{class:"addbig",onclick:()=>openEditor(null)},"+ Neue Gewohnheit"));
   frag.push(h("div",{class:"sec"},h("h2",null,"Effekte"),
     h("div",{class:"seg fxseg"},[["aus","Aus"],["dezent","Dezent"],["stark","Stark"]].map(([k,t])=>h("button",{"aria-pressed":String((cfg.fx||"stark")===k),onclick:()=>{cfg.fx=k; saveCfg(); render(); if(k!=="aus"){ const b=viewEl.querySelector(".fxseg button[aria-pressed=true]"); pop(b,1.15); burst(b,k==="stark"?40:12,k==="stark"?120:50); if(k==="stark") confetti(60);} }},t)))));
   frag.push(catSection());
@@ -790,6 +835,19 @@ function renderEditor(){
   const ns=el.querySelector(".sheet"); ns.scrollTop=top; if(act){const a=document.getElementById(act); a&&a.focus();}
 }
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&ed) requestClose(); });
+
+// ---------- Hell/Dunkel ----------
+const SUN='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+const MOON='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+function isLight(){ return document.documentElement.getAttribute("data-theme")==="light"; }
+function paintThemeBtn(){ const b=document.getElementById("themebtn"); b.innerHTML=isLight()?MOON:SUN; b.setAttribute("aria-label",isLight()?"Dunkles Design":"Helles Design");
+  const m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute("content",isLight()?"#f4f2ed":"#0e1215"); }
+document.getElementById("themebtn").addEventListener("click",()=>{
+  if(isLight()) document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme","light");
+  try{ localStorage.setItem("umschalten-theme",isLight()?"light":"dark"); }catch(e){}
+  paintThemeBtn(); pop(document.getElementById("themebtn"),1.12);
+});
+paintThemeBtn();
 
 // ---------- Render ----------
 const viewEl=document.getElementById("view");
