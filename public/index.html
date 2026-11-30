@@ -37,7 +37,7 @@ img{max-width:100%}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.45}
-.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 150px;display:flex;flex-direction:column;gap:18px}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 64px;display:flex;flex-direction:column;gap:18px}
 h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
 h1{font-size:2rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
 h2{font-size:1.05rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
@@ -139,13 +139,12 @@ body.locked{overflow:hidden}
 .fx .flash{position:absolute;inset:0;opacity:0}
 .fx .coin{position:absolute;display:grid;place-items:center;min-width:34px;height:34px;padding:0 8px;border-radius:999px;background:radial-gradient(circle at 35% 30%,#f6dc95,#d8a948 55%,#9c7426);color:#1a140a;font:700 1rem var(--display);letter-spacing:.02em;box-shadow:0 0 18px var(--new-glow),0 2px 0 #6b4f18}
 .fx .coin.strong{min-width:44px;height:44px;font-size:1.25rem;box-shadow:0 0 30px rgba(216,169,72,.6),0 0 60px var(--new-glow),0 3px 0 #6b4f18}
-.dock{position:fixed;left:0;right:0;bottom:0;z-index:40;border-radius:18px 18px 0 0;border:1px solid var(--line);border-bottom:0;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 -6px 30px rgba(0,0,0,.45);padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-.dock.full{border-color:var(--new)}
-.dockin{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:16px}
-.dock .big{font-size:2.3rem;min-width:3.6em;white-space:nowrap}
 .dmid{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
-.dock .segs i{height:10px}
-.dock .msg{font-size:.82rem}
+.cnt{display:inline-flex;align-items:baseline;gap:2px;padding:1px 8px;border-radius:999px;background:var(--new-soft)}
+.cnt b{font:700 1.15rem/1.1 var(--display);color:var(--new)!important;font-variant-numeric:tabular-nums}
+.cnt small{font-size:.75rem;color:var(--muted)}
+.cnt.full{background:var(--new);box-shadow:0 0 14px var(--new-glow)}
+.cnt.full b,.cnt.full small{color:var(--bg)!important}
 .chartcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px 4px;display:flex;flex-direction:column;gap:4px}
 .charthead{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}
 .charthead b{color:var(--fg);font-variant-numeric:tabular-nums;font-weight:600}
@@ -314,7 +313,6 @@ summary{cursor:pointer;font-weight:600}
   <main id="view"></main>
   <div class="note" id="storenote">Wird geladen …</div>
 </div>
-<div id="dock" class="dock" hidden></div>
 <div id="sheet"></div>
 
 <script>
@@ -488,7 +486,7 @@ function viewHeute(){
   { const fulls=weekDates(ws).slice(0,idx+1).filter(fullDay).length;
     frag.push(lineChart(Array.from({length:7},(_,i)=>{ const d=add(cur,i-6), dd=parse(d);
       return {label:d===today?"Heute":WD[dd.getDay()]+" "+dd.getDate()+".", value:dayPts(d), max:dayMax(d), hi:dayMax(d)>0&&fullDay(d), cur:d===cur}; }),
-      "Punkte der letzten 7 Tage",[h("span",{class:"ttl"},"Letzte 7 Tage"),statItem("Volle Tage",fulls+"/"+(idx+1)),statItem("Woche",a.t+" Pkt"),statItem("vs. Vorwoche",(delta>0?"+":"")+delta,delta>0?"up":delta<0?"down":"")])); }
+      "Punkte der letzten 7 Tage",[h("span",{class:"ttl"},"Letzte 7 Tage"),dayCounter(),statItem("Woche",a.t+" Pkt"),statItem("vs. Vorwoche",(delta>0?"+":"")+delta,delta>0?"up":delta<0?"down":"")])); }
   if(cur===today) frag.push(h("div",{class:"tips"},recommendations().map(r=>h("div",{class:"tip "+r.k},r.t,h("small",null,r.s)))));
   frag.push(h("div",{class:"list"},
     sortedPairs().map(p=>{
@@ -539,21 +537,10 @@ function progressBlock(ws,idx,a,delta){
       h("span",null,"Woche ",h("b",null,a.t+" Pkt")),
       h("span",null,"vs. Vorwoche ",h("b",{class:delta>0?"up":delta<0?"down":""},(delta>0?"+":"")+delta)));
 }
-const dock=document.getElementById("dock");
-function renderDock(){
-  dock.hidden = tab!=="heute"; if(dock.hidden) return;
-  const st=progressState();
-  const msg = st.full ? "Voller Tag. Alles auf 2."
-    : st.got===0 ? "Ziel: jede Gewohnheit auf 2."
-    : st.open===1 ? "Noch eine bis zum vollen Tag."
-    : "Noch "+st.open+" bis zum vollen Tag.";
-  dock.className="dock progress"+(st.full?" full":"");
-  dock.replaceChildren(h("div",{class:"dockin"},
-    h("div",{class:"big",id:"dnum"},String(st.got),h("small",null," / "+st.max)),
-    h("div",{class:"dmid"},
-      h("div",{class:"segs","aria-hidden":"true"},st.ps.map(p=>{const v=val(cur,p.id); return h("i",{class:(v===null?"":"v"+v)+(isDia(p)?" dia":""),"data-pid":p.id});})),
-      h("div",{class:"msg"},(cur===today?"":label(cur)+": ")+msg))));
-}
+// Tageszähler im Diagrammkopf: Ziel der fliegenden Punkte
+function dayCounter(){ const st=progressState();
+  return h("span",{class:"cnt"+(st.full?" full":""),id:"dcnt",title:st.full?"Voller Tag. Alles auf 2.":"Noch "+st.open+" bis zum vollen Tag"},
+    h("b",{id:"dnum"},String(st.got)),h("small",null," / "+st.max+(cur===today?" heute":""))); }
 // Grafik: alt (durchgestrichen) -> neu (Messing)
 function swap(p){
   return h("div",{class:"swap"},
@@ -777,23 +764,20 @@ function flyTo(fromEl,toEl,txt,delay,strong,done,dia){
 function celebrate(pid,v,before){ if(tab!=="heute") return;
   const card=viewEl.querySelector('.pair[data-pid="'+pid+'"]');
   const after=progressState(); const L=lvl(); const strong=L>=3;
-  const num=document.getElementById("dnum"); const seg=dock.querySelector('.segs i[data-pid="'+pid+'"]');
+  const num=document.getElementById("dnum"); const box=document.getElementById("dcnt");
   if(v===null||v===0||!L||RM){ countUp(num,before.got,after.got); return; }
   const btn=card&&card.querySelector('.scale button[data-v="'+v+'"]');
   // Zielzustand zurückhalten, bis die Punkte unten ankommen
   if(num) num.firstChild.textContent=String(before.got);
-  const segCls=seg?seg.className:""; if(seg) seg.className="";
-  dock.classList.remove("full");
+  if(box) box.classList.remove("full");
   let landed=false;
   const land=()=>{ if(landed) return; landed=true;
-    const n2=document.getElementById("dnum"); const s2=dock.querySelector('.segs i[data-pid="'+pid+'"]');
-    renderDock(); const n3=document.getElementById("dnum"); const s3=dock.querySelector('.segs i[data-pid="'+pid+'"]');
-    countUp(n3,before.got,after.got); pop(dock,strong?1.06:1.02);
-    if(s3&&s3.animate) s3.animate([{transform:"scaleX(0)",filter:"brightness(2.2)"},{transform:"scaleX(1)",filter:"brightness(1)"}],{duration:strong?650:420,easing:"cubic-bezier(.2,.8,.2,1)"});
-    if(dock.animate) dock.animate([{boxShadow:"0 -6px 30px rgba(0,0,0,.45), 0 0 0 0 rgba(216,169,72,0)"},{boxShadow:"0 -6px 30px rgba(0,0,0,.45), 0 0 "+(strong?60:24)+"px rgba(216,169,72,.55)",offset:.3},{boxShadow:"0 -6px 30px rgba(0,0,0,.45), 0 0 0 0 rgba(216,169,72,0)"}],{duration:800,easing:"ease-out"});
+    const n3=document.getElementById("dnum"), b3=document.getElementById("dcnt");
+    countUp(n3,before.got,after.got); if(b3){ b3.classList.toggle("full",after.full); pop(b3,strong?1.25:1.1);
+      if(b3.animate) b3.animate([{boxShadow:"0 0 0 0 rgba(216,169,72,0)"},{boxShadow:"0 0 "+(strong?28:14)+"px 4px rgba(216,169,72,.55)",offset:.3},{boxShadow:"0 0 0 0 rgba(216,169,72,0)"}],{duration:800,easing:"ease-out"}); }
     burst(n3,strong?24:8,strong?80:40);
     if(v===2&&after.full&&!before.full){
-      setTimeout(()=>{ burst(dock,strong?140:48,strong?320:140);
+      setTimeout(()=>{ burst(document.getElementById("dcnt"),strong?140:48,strong?320:140);
         if(strong){ flash("rgba(216,169,72,.8)",1); shake(12); confetti(260); setTimeout(()=>confetti(160),900); bigMsg("Voller Tag","Alles auf 2."); }
         else toast("Voller Tag. Alles auf 2.",true); },200);
     } else if(v===2){
@@ -807,12 +791,12 @@ function celebrate(pid,v,before){ if(tab!=="heute") return;
     if(card&&card.animate) card.animate(strong
       ?[{transform:"scale(1)",boxShadow:"0 0 0 0 rgba(216,169,72,.0)"},{transform:"scale(1.04)",boxShadow:"0 0 0 10px rgba(216,169,72,.45), 0 0 60px rgba(216,169,72,.5)",offset:.25},{transform:"scale(1)",boxShadow:"0 0 0 26px rgba(216,169,72,0)"}]
       :[{boxShadow:"0 0 0 0 rgba(216,169,72,.0)"},{boxShadow:"0 0 0 6px rgba(216,169,72,.25)"},{boxShadow:"0 0 0 12px rgba(216,169,72,0)"}],{duration:strong?900:700,easing:"ease-out"});
-    const target=num||dock; const P=cfg.pairs.find(x=>x.id===pid); const dia=isDia(P);
+    const target=num||box||viewEl; const P=cfg.pairs.find(x=>x.id===pid); const dia=isDia(P);
     if(dia){ if(strong){ flash("rgba(140,220,255,.55)",.9); confetti(80,true); }
       for(let k=0;k<(strong?4:1);k++) flyTo(btn,target,strong?"+1":"+4",k*110,strong,k===(strong?3:0)?land:null,true); }
     else if(strong){ flyTo(btn,target,"+1",0,true); flyTo(btn,target,"+1",120,true,land); flyTo(btn,target,"✦",220,false); }
     else flyTo(btn,target,"+2",0,false,land);
-  } else { const P=cfg.pairs.find(x=>x.id===pid); pop(btn,strong?1.12:1.04); flyTo(btn,num||dock,isDia(P)?"+2":"+1",0,strong,land,isDia(P)); }
+  } else { const P=cfg.pairs.find(x=>x.id===pid); pop(btn,strong?1.12:1.04); flyTo(btn,num||box||viewEl,isDia(P)?"+2":"+1",0,strong,land,isDia(P)); }
   setTimeout(land,2000); // Sicherheitsnetz
 }
 // ---------- Editor (Bottom-Sheet) ----------
@@ -922,7 +906,6 @@ function render(){
     viewEl.querySelectorAll(".pair").forEach((el,i)=>el.animate&&el.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:380,delay:i*60,easing:"ease-out",fill:"backwards"})); }
   if(tab!==render.lastTab&&render.lastTab&&!RM&&box.animate) box.animate([{opacity:0,transform:"translateY(6px)"},{opacity:1,transform:"none"}],{duration:220,easing:"ease-out"});
   render.lastTab=tab;
-  renderDock();
   if(tab==="plan") viewEl.querySelectorAll("details").forEach((d,i)=>{ if(open[i]) d.open=true; });
 }
 document.querySelectorAll(".tabs button[data-tab]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.tab; render();}));
