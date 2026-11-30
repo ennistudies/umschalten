@@ -835,7 +835,7 @@ function saveEditor(){
   const plan = w&&t ? "Wenn "+w+", dann "+t.replace(/[.!]$/,"")+"." : (w?"Wenn "+w:t);
   const out={id:ed.orig?ed.orig.id:uid(),cat:d.cat,old:d.old.trim(),neu:d.neu.trim(),plan,mini:d.mini.trim(),tip:d.tip.trim(),freq:d.freq,days:d.freq?d.days.slice(0,7):[],why:d.why.trim()};
   if(d.dia) cfg.diamond=out.id; else if(cfg.diamond===out.id) cfg.diamond=null;
-  if(ed.orig){ const i=cfg.pairs.findIndex(x=>x.id===ed.orig.id); if(i>=0) cfg.pairs[i]=out; } else cfg.pairs.push(out);
+  if(ed.orig){ const i=cfg.pairs.findIndex(x=>x.id===ed.orig.id); if(i>=0) cfg.pairs[i]=out; } else cfg.pairs.unshift(out); // neue Gewohnheiten oben (nur der Diamant steht noch darüber)
   saveCfg(); closeEditor(); render();
 }
 function deleteEditor(){
