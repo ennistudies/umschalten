@@ -145,13 +145,15 @@ body.locked{overflow:hidden}
 .cnt small{font-size:.75rem;color:var(--muted)}
 .cnt.full{background:var(--new);box-shadow:0 0 14px var(--new-glow)}
 .cnt.full b,.cnt.full small{color:var(--bg)!important}
-.wlist{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:12px}
-.whead,.wrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(3.2em,auto) minmax(3.2em,auto);column-gap:8px;row-gap:4px;align-items:center}
+.wlist{display:flex;flex-direction:column;gap:8px}
+.wrow{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--c,var(--line));border-radius:12px;padding:10px 12px 11px}
+.wrow.dia{border-color:color-mix(in srgb,var(--dia) 50%,var(--line));border-left-color:var(--dia);box-shadow:0 0 16px rgba(140,220,255,.1)}
+.wrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(3.2em,auto) minmax(4.6em,auto);column-gap:8px;row-gap:4px;align-items:center}
 .wrow .wlbl{grid-column:1 / -1}
-.whead{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
-.whead span:not(:first-child),.wrow .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wrow .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .wrow .n{font-size:.86rem}
 .wrow .n.muted{color:var(--muted)}
+.wrow .n small{font-size:.72rem}
 .wbar{position:relative;min-width:0;height:10px;border-radius:8px;background:var(--raise);overflow:hidden}
 .wbar i{position:absolute;inset:0 auto 0 0;background:var(--new);border-radius:8px}
 .wrow.dia .wbar i{background:var(--dia)}
@@ -578,13 +580,12 @@ function viewWoche(){
     return {label:k===0&&running?"Diese Woche":"KW "+kw(w), value:r.t, max:full.m, hi:false, cur:k===0}; }),"Wochenpunkte der letzten 4 Wochen",
     [h("span",{class:"ttl"},"Punkte, 4 Wochen"),statItem("Diese Woche",a.t+" Pkt"),statItem(idx<6?"Vorwoche bis "+WD[(idx+1)%7]:"Vorwoche",bs.t+" Pkt"),statItem("Differenz",(dlt>0?"+":"")+dlt,dlt>0?"up":dlt<0?"down":"")]));
   frag.push(h("div",{class:"wlist"},
-    h("div",{class:"whead"},h("span",null,"Gewohnheit · Erfüllung"),h("span",null,"Jetzt"),h("span",null,"Vorw.")),
     rows.map(r=>{ const pa=Math.round(r.pa*100), pbs=Math.round(r.pbs*100);
-      return h("div",{class:"wrow"+(isDia(r.p)?" dia":"")},
+      return h("div",{class:"wrow"+(isDia(r.p)?" dia":""),style:"--c:"+catColor(r.p.cat)},
         h("span",{class:"wlbl"},isDia(r.p)?gem(13):null,r.p.neu),
         h("div",{class:"wbar",title:"Strich = Vorwoche zum gleichen Stand"},h("i",{style:"width:"+pa+"%"}),h("u",{style:"left:"+pbs+"%"})),
         h("span",{class:"n "+(r.pa>r.pbs?"up":r.pa<r.pbs?"down":"")},pa+" %"),
-        h("span",{class:"n muted"},Math.round(r.pb*100)+" %")); })));
+        h("span",{class:"n muted"},h("small",null,"Vorw. "),Math.round(r.pb*100)+" %")); })));
   frag.push(lineChart(hist.map((d,i)=>{ const dd=parse(d.w); return {label:dd.getDate()+"."+(dd.getMonth()+1)+".", value:Math.round(d.pct*100), max:100, cur:i===hist.length-1}; }),
     "Wochenquote der letzten 8 Wochen in Prozent",[h("span",{class:"ttl"},"Quote, 8 Wochen")],"%"));
   frag.push(h("p",{class:"note"},"Prozent = erreichte Punkte. Bei Wochenzielen (z. B. 3× Training) zählt das volle Ziel."));
