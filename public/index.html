@@ -145,6 +145,18 @@ body.locked{overflow:hidden}
 .cnt small{font-size:.75rem;color:var(--muted)}
 .cnt.full{background:var(--new);box-shadow:0 0 14px var(--new-glow)}
 .cnt.full b,.cnt.full small{color:var(--bg)!important}
+.wlist{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:7px}
+.whead,.wrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(3.2em,auto) minmax(3.2em,auto);gap:8px;align-items:center}
+.whead{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.whead span:not(:first-child),.wrow .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wrow .n{font-size:.86rem}
+.wrow .n.muted{color:var(--muted)}
+.wbar{position:relative;min-width:0;min-height:34px;border-radius:8px;background:var(--raise);overflow:hidden}
+.wbar i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--new) 45%,var(--raise));border-radius:8px 0 0 8px}
+.wrow.dia .wbar i{background:color-mix(in srgb,var(--dia) 40%,var(--raise))}
+.wbar u{position:absolute;top:4px;bottom:4px;width:2px;background:var(--fg);opacity:.45;border-radius:1px}
+.wlbl{position:relative;display:flex;align-items:center;gap:6px;min-height:34px;padding:6px 10px;font-size:.86rem;font-weight:600;line-height:1.25;color:var(--fg);overflow-wrap:anywhere}
+.wlbl .gem{flex:none}
 .chartcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px 4px;display:flex;flex-direction:column;gap:4px}
 .charthead{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}
 .charthead b{color:var(--fg);font-variant-numeric:tabular-nums;font-weight:600}
@@ -564,14 +576,15 @@ function viewWoche(){
   frag.push(lineChart([3,2,1,0].map(k=>{ const w=add(ws,-7*k), running=w===monday(today), r=weekPts(w,running?diff(today,w):6), full=weekPts(w,6);
     return {label:k===0&&running?"Diese Woche":"KW "+kw(w), value:r.t, max:full.m, hi:false, cur:k===0}; }),"Wochenpunkte der letzten 4 Wochen",
     [h("span",{class:"ttl"},"Punkte, 4 Wochen"),statItem("Diese Woche",a.t+" Pkt"),statItem(idx<6?"Vorwoche bis "+WD[(idx+1)%7]:"Vorwoche",bs.t+" Pkt"),statItem("Differenz",(dlt>0?"+":"")+dlt,dlt>0?"up":dlt<0?"down":"")]));
-  frag.push(h("div",{class:"tablewrap"},h("table",null,
-    h("thead",null,h("tr",null,h("th",null,"Gewohnheit"),h("th",null,"Quote"),h("th",{style:"text-align:right"},"Jetzt"),h("th",{style:"text-align:right"},"Vorw."))),
-    h("tbody",null,rows.map(r=>h("tr",null,
-      h("td",null,isDia(r.p)?h("span",{class:"diatd"},gem(14),r.p.neu):r.p.neu),
-      h("td",null,h("div",{class:"bar",title:"Strich = Vorwoche gleicher Stand"},h("i",{style:"width:"+Math.round(r.pa*100)+"%"}),h("u",{style:"left:"+Math.round(r.pbs*100)+"%"}))),
-      h("td",{class:"n "+(r.pa>r.pbs?"up":r.pa<r.pbs?"down":"")},Math.round(r.pa*100)+" %"),
-      h("td",{class:"n"},Math.round(r.pb*100)+" %"))))
-  )));
+  frag.push(h("div",{class:"wlist"},
+    h("div",{class:"whead"},h("span",null,"Gewohnheit · Erfüllung"),h("span",null,"Jetzt"),h("span",null,"Vorw.")),
+    rows.map(r=>{ const pa=Math.round(r.pa*100), pbs=Math.round(r.pbs*100);
+      return h("div",{class:"wrow"+(isDia(r.p)?" dia":"")},
+        h("div",{class:"wbar",title:"Strich = Vorwoche zum gleichen Stand"},
+          h("i",{style:"width:"+pa+"%"}),h("u",{style:"left:"+pbs+"%"}),
+          h("span",{class:"wlbl"},isDia(r.p)?gem(13):null,r.p.neu)),
+        h("span",{class:"n "+(r.pa>r.pbs?"up":r.pa<r.pbs?"down":"")},pa+" %"),
+        h("span",{class:"n muted"},Math.round(r.pb*100)+" %")); })));
   frag.push(lineChart(hist.map((d,i)=>{ const dd=parse(d.w); return {label:dd.getDate()+"."+(dd.getMonth()+1)+".", value:Math.round(d.pct*100), max:100, cur:i===hist.length-1}; }),
     "Wochenquote der letzten 8 Wochen in Prozent",[h("span",{class:"ttl"},"Quote, 8 Wochen")],"%"));
   frag.push(h("p",{class:"note"},"Prozent = erreichte Punkte. Bei Wochenzielen (z. B. 3× Training) zählt das volle Ziel."));
