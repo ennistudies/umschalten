@@ -163,6 +163,12 @@ body.locked{overflow:hidden}
 .tipsbox summary{color:var(--muted);font-weight:600;font-size:.88rem}
 .tipsbox[open] summary{margin-bottom:10px}
 .tipn{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--raise);color:var(--fg);font-size:.75rem;margin-left:4px}
+.statline{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;font-size:.82rem;color:var(--muted);padding:0 2px}
+.statline b{color:var(--fg);font-variant-numeric:tabular-nums;font-weight:600}
+.statline b.up{color:var(--new)} .statline b.down{color:var(--old)}
+.cseg{display:inline-flex;background:var(--raise);border-radius:8px;padding:2px;margin-right:auto}
+.cseg button{border:0;background:transparent;color:var(--muted);font:600 .74rem var(--body);padding:4px 9px;border-radius:6px;cursor:pointer;text-transform:uppercase;letter-spacing:.05em}
+.cseg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:inset 0 0 0 1px var(--new)}
 .chartcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px 4px;display:flex;flex-direction:column;gap:4px}
 .charthead{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}
 .charthead b{color:var(--fg);font-variant-numeric:tabular-nums;font-weight:600}
@@ -397,6 +403,7 @@ let tab = "heute";
 const today = ymd(new Date());
 let cur = today;
 let curWk = monday(today);
+let wkChart = (()=>{ try{ return localStorage.getItem("umschalten-wkchart")==="4"?"4":"7"; }catch(e){ return "7"; } })();
 let store = null;          // {saveCfg, saveDay}
 
 // ---------- Dates ----------
@@ -512,10 +519,7 @@ function viewHeute(){
   const a=weekPts(wsT,idxT), b=weekPts(add(wsT,-7),idxT);
   const delta=a.t-b.t;
   const frag=[];
-  { const fulls=weekDates(ws).slice(0,idx+1).filter(fullDay).length;
-    frag.push(lineChart(Array.from({length:7},(_,i)=>{ const d=add(cur,i-6), dd=parse(d);
-      return {label:d===today?"Heute":WD[dd.getDay()]+" "+dd.getDate()+".", value:dayPts(d), max:dayMax(d), hi:dayMax(d)>0&&fullDay(d), cur:d===cur}; }),
-      "Punkte der letzten 7 Tage",[h("span",{class:"ttl"},"Letzte 7 Tage"),dayCounter(),statItem("Woche",a.t+" Pkt"),statItem("vs. Vorwoche",(delta>0?"+":"")+delta,delta>0?"up":delta<0?"down":"")])); }
+  frag.push(h("div",{class:"statline"},dayCounter(),statItem("Woche",a.t+" Pkt"),statItem("vs. Vorwoche",(delta>0?"+":"")+delta,delta>0?"up":delta<0?"down":"")));
   frag.push(h("div",{class:"list"},
     sortedPairs().map(p=>{
       const v=val(cur,p.id); let meta; const dia=isDia(p), m=mult(p);
@@ -600,9 +604,17 @@ function viewWoche(){
   const hist=[]; for(let i=7;i>=0;i--){ const w=add(ws,-7*i); const r=weekPts(w,i===0?idx:6); hist.push({w,pct:r.m?r.pairsT/r.m:0,t:r.t}); }
   const frag=[];
   const dlt=a.t-bs.t;
-  frag.push(lineChart([3,2,1,0].map(k=>{ const w=add(ws,-7*k), running=w===monday(today), r=weekPts(w,running?diff(today,w):6), full=weekPts(w,6);
-    return {label:k===0&&running?"Diese Woche":"KW "+kw(w), value:r.t, max:full.m, hi:false, cur:k===0}; }),"Wochenpunkte der letzten 4 Wochen",
-    [h("span",{class:"ttl"},"Punkte, 4 Wochen"),statItem("Diese Woche",a.t+" Pkt"),statItem(idx<6?"Vorwoche bis "+WD[(idx+1)%7]:"Vorwoche",bs.t+" Pkt"),statItem("Differenz",(dlt>0?"+":"")+dlt,dlt>0?"up":dlt<0?"down":"")]));
+  const toggle=h("div",{class:"cseg",role:"group","aria-label":"Zeitraum"},[["7","7 Tage"],["4","4 Wochen"]].map(([k,t])=>h("button",{"aria-pressed":String(wkChart===k),onclick:()=>{ wkChart=k; try{localStorage.setItem("umschalten-wkchart",k);}catch(e){} render(); }},t)));
+  if(wkChart==="7"){
+    const end=add(ws,6)<today?add(ws,6):today; const fulls=Array.from({length:7},(_,i)=>add(end,i-6)).filter(fullDay).length;
+    frag.push(lineChart(Array.from({length:7},(_,i)=>{ const d=add(end,i-6), dd=parse(d);
+      return {label:d===today?"Heute":WD[dd.getDay()]+" "+dd.getDate()+".", value:dayPts(d), max:dayMax(d), hi:dayMax(d)>0&&fullDay(d), cur:d===end}; }),
+      "Punkte der letzten 7 Tage",[toggle,statItem("Volle Tage",fulls+"/7"),statItem("Woche",a.t+" Pkt"),statItem("Differenz",(dlt>0?"+":"")+dlt,dlt>0?"up":dlt<0?"down":"")]));
+  } else {
+    frag.push(lineChart([3,2,1,0].map(k=>{ const w=add(ws,-7*k), running=w===monday(today), r=weekPts(w,running?diff(today,w):6), full=weekPts(w,6);
+      return {label:k===0&&running?"Diese Woche":"KW "+kw(w), value:r.t, max:full.m, hi:false, cur:k===0}; }),"Wochenpunkte der letzten 4 Wochen",
+      [toggle,statItem("Diese Woche",a.t+" Pkt"),statItem(idx<6?"Vorwoche bis "+WD[(idx+1)%7]:"Vorwoche",bs.t+" Pkt"),statItem("Differenz",(dlt>0?"+":"")+dlt,dlt>0?"up":dlt<0?"down":"")]));
+  }
   frag.push(h("div",{class:"wlist"},
     rows.map(r=>{ const pa=Math.round(r.pa*100), pbs=Math.round(r.pbs*100);
       return h("div",{class:"wrow"+(isDia(r.p)?" dia":""),style:"--c:"+catColor(r.p.cat)},
