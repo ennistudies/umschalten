@@ -42,17 +42,25 @@ h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
 h1{font-size:2rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
 h2{font-size:1.05rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.tabs .themebtn{flex:none;width:40px;padding:0;display:grid;place-items:center;color:var(--muted);border-right:1px solid var(--line);border-radius:9px 4px 4px 9px}
-.tabs .themebtn:hover{color:var(--new)}
+.tabs .iconbtn{flex:none;width:34px;padding:0;display:grid;place-items:center;color:var(--muted);position:relative}
+.tabs .tipsbtn{border-left:1px solid var(--line);border-radius:4px}
+.tabs .themebtn{border-radius:4px 9px 9px 4px}
+.tabs .tipsbtn .bang{display:grid;place-items:center;width:20px;height:20px;border:1.8px solid currentColor;border-radius:50%;font:800 .78rem/1 var(--body)}
+.tabs .tipsbtn[aria-expanded="true"]{background:var(--new-soft);color:var(--new)}
+.tipbadge{position:absolute;top:3px;right:3px;min-width:15px;height:15px;padding:0 4px;border-radius:999px;background:var(--old);color:#fff;font:700 .62rem/15px var(--body);text-align:center}
+.tipspanel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.tipspanel .tph{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:.88rem;color:var(--muted)}
+.tipspanel .tph button{border:0;background:transparent;color:var(--muted);font-size:1.2rem;cursor:pointer;width:28px;height:28px;border-radius:8px}
+.tabs .iconbtn:hover{color:var(--new)}
 .sub{color:var(--muted);font-size:.85rem}
 .tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px}
 .tabs button{border:0;background:transparent;color:var(--muted);font:600 .9rem var(--body);padding:9px 6px;border-radius:9px;cursor:pointer}
 .tab{flex:1;min-width:0;display:flex;align-items:center;border-radius:9px;transition:flex-grow .25s ease}
 .tab .tl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tab .nv{display:none;flex:none;width:30px;padding:9px 0;font-size:1.15rem;line-height:1;color:var(--fg)}
+.tab .nv{display:none;flex:none;width:24px;padding:9px 0;font-size:1.15rem;line-height:1;color:var(--fg)}
 .tab .nv:hover:not(:disabled){color:var(--new)}
 .tab .nv:disabled{opacity:.3;cursor:default}
-.tab.on{background:var(--new-soft);flex-grow:2.3}
+.tab.on{background:var(--new-soft);flex-grow:1.7}
 .tab.on .tl{color:var(--fg);padding-inline:2px}
 .tab.on .nv{display:block}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -338,10 +346,11 @@ summary{cursor:pointer;font-weight:600}
     </div>
   </div>
   <div class="tabs" role="tablist">
-    <button id="themebtn" class="themebtn" aria-label="Hell/Dunkel umschalten" title="Hell/Dunkel umschalten"></button>
     <div class="tab" data-for="heute"><button class="nv" data-dir="-1" aria-label="Vorheriger Tag">‹</button><button class="tl" role="tab" data-tab="heute" aria-selected="true">Heute</button><button class="nv" data-dir="1" aria-label="Nächster Tag">›</button></div>
     <div class="tab" data-for="woche"><button class="nv" data-dir="-1" aria-label="Vorherige Woche">‹</button><button class="tl" role="tab" data-tab="woche" aria-selected="false">Woche</button><button class="nv" data-dir="1" aria-label="Nächste Woche">›</button></div>
     <div class="tab" data-for="plan"><button class="tl" role="tab" data-tab="plan" aria-selected="false">Plan</button></div>
+    <button id="tipsbtn" class="iconbtn tipsbtn" aria-label="Hinweise anzeigen" aria-expanded="false" title="Hinweise"><span class="bang">!</span><span class="tipbadge" hidden></span></button>
+    <button id="themebtn" class="iconbtn themebtn" aria-label="Hell/Dunkel umschalten" title="Hell/Dunkel umschalten"></button>
   </div>
   <main id="view"></main>
   <div class="note" id="storenote">Wird geladen …</div>
@@ -403,6 +412,7 @@ let tab = "heute";
 const today = ymd(new Date());
 let cur = today;
 let curWk = monday(today);
+let showTips = false;
 let wkChart = (()=>{ try{ return localStorage.getItem("umschalten-wkchart")==="4"?"4":"7"; }catch(e){ return "7"; } })();
 let store = null;          // {saveCfg, saveDay}
 
@@ -549,8 +559,6 @@ function viewHeute(){
     })
   ));
   frag.push(h("button",{class:"addbig",onclick:()=>openEditor(null)},"+ Neue Gewohnheit"));
-  if(cur===today){ const recs=recommendations().filter(r=>!/^Fokus heute/.test(r.t)); if(recs.length) frag.push(h("details",{class:"tipsbox"},
-    h("summary",null,"Hinweise ",h("span",{class:"tipn"},String(recs.length))),h("div",{class:"tips"},recs.map(r=>h("div",{class:"tip "+r.k},r.t,h("small",null,r.s)))))); }
   return frag;
 }
 
@@ -941,6 +949,8 @@ document.getElementById("themebtn").addEventListener("click",()=>{
 });
 paintThemeBtn();
 
+document.getElementById("tipsbtn").addEventListener("click",()=>{ showTips=!showTips; render(); if(showTips){ const p=document.getElementById("tipspanel"); p&&p.animate&&!RM&&p.animate([{opacity:0,transform:"translateY(-6px)"},{opacity:1,transform:"none"}],{duration:200,easing:"ease-out"}); } });
+
 // ---------- Render ----------
 const viewEl=document.getElementById("view");
 function render(){
@@ -955,7 +965,12 @@ function render(){
     else { nx.disabled=cur>=today; pv.disabled=diff(today,cur)>=60; } });
   const open=[...viewEl.querySelectorAll("details")].map(d=>d.open);
   const content = tab==="heute"?viewHeute():tab==="woche"?viewWoche():viewPlan();
-  const box=h("div",{style:"display:flex;flex-direction:column;gap:16px"},content);
+  const recs=recommendations().filter(r=>!/^Fokus heute/.test(r.t));
+  const tb=document.getElementById("tipsbtn"), badge=tb.querySelector(".tipbadge");
+  badge.hidden=!recs.length||showTips; badge.textContent=String(recs.length); tb.setAttribute("aria-expanded",String(showTips));
+  const panel=showTips?h("div",{class:"tipspanel",id:"tipspanel"},h("div",{class:"tph"},h("span",null,"Hinweise"),h("button",{"aria-label":"Hinweise schließen",onclick:()=>{showTips=false; render();}},"×")),
+    recs.length?h("div",{class:"tips"},recs.map(r=>h("div",{class:"tip "+r.k},r.t,h("small",null,r.s)))):h("p",{class:"note",style:"margin:0"},"Gerade keine Hinweise. Weiter so.")):null;
+  const box=h("div",{style:"display:flex;flex-direction:column;gap:16px"},panel,content);
   viewEl.replaceChildren(box);
   if(!render.did&&tab==="heute"&&!RM){ render.did=true; viewEl.querySelectorAll(".segs i.v2,.segs i.v1").forEach((el,i)=>el.animate&&el.animate([{transform:"scaleX(0)"},{transform:"scaleX(1)"}],{duration:500,delay:150+i*70,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"}));
     viewEl.querySelectorAll(".pair").forEach((el,i)=>el.animate&&el.animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:380,delay:i*60,easing:"ease-out",fill:"backwards"})); }
