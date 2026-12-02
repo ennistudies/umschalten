@@ -174,7 +174,9 @@ body.locked{overflow:hidden}
 .minirow .mn{flex:1.3 1 0;color:var(--fg);background:var(--new-soft);font-weight:600;display:flex;align-items:center;gap:5px}
 .minirow .mn .gem{flex:none}
 .minirow .mg{flex:none;font:700 .85rem var(--display);letter-spacing:.04em;color:var(--bg);background:var(--new);padding:3px 8px;border-radius:999px;white-space:nowrap}
-.pair.dia .minirow .mg{background:var(--dia)}
+.pair.dia .minirow .mg.v2{background:var(--dia)}
+.minirow .mg.v1{background:var(--mid-soft);color:var(--mid);border:1px solid var(--mid)}
+.minirow .mg.v0{background:var(--old-soft);color:var(--old);border:1px solid var(--old)}
 .pair.dia .minirow .mn{background:var(--dia-soft)}
 .minirow .mr{flex:none;width:28px;height:28px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;padding:0}
 .minirow .mr:hover{color:var(--fg);border-color:var(--muted)}
@@ -468,7 +470,7 @@ function setVal(date,key,v){ const d=days[date]||(days[date]={s:{}}); if(!d.s)d.
   const before=progressState(); let nv=v;
   if(d.s[key]===v){ delete d.s[key]; nv=null; } else d.s[key]=v;
   expanded.delete(key);
-  if(nv===2){ justDone.add(key); setTimeout(()=>{ if(justDone.delete(key)&&tab==="heute") flip(render); },RM?0:900); }
+  if(nv!==null&&!key.startsWith("c:")){ justDone.add(key); setTimeout(()=>{ if(justDone.delete(key)&&tab==="heute") flip(render); },RM?0:(nv===2?900:450)); }
   render(); store&&store.saveDay(date,d.s);
   try{ celebrate(key,nv,before); }catch(e){} }
 // FLIP: Karten gleiten von ihrer alten an die neue Position; eingeklappte Karten blenden kompakt ein
@@ -510,12 +512,12 @@ function viewHeute(){
       if(p.freq){ const r=pairWeek(p,ws,idx); ws2=weekStatus(p,cur); const k=v===2||v===1?"erledigt":ws2;
         meta=[(r.count%1?r.count.toFixed(1):r.count)+"/"+p.freq+" ",h("span",{class:"pill "+k},k==="erledigt"?"erledigt":k==="dran"?"heute dran":k==="erreicht"?"Ziel erreicht":"optional")]; }
       else { const s=streak(p); meta=s.n?s.n+" "+s.unit+" am Stück":"täglich"; }
-      if(v===2&&!expanded.has(p.id)&&!justDone.has(p.id)) return h("div",{class:"pair mini done"+(dia?" dia":""),"data-pid":p.id,style:"--c:"+catColor(p.cat)},
+      if(v!==null&&!expanded.has(p.id)&&!justDone.has(p.id)) return h("div",{class:"pair mini"+(v===2?" done":"")+(dia?" dia":""),"data-pid":p.id,style:"--c:"+catColor(p.cat)},
         h("div",{class:"minirow"},
           h("span",{class:"ms",title:"Statt: "+p.old},p.old||"–"),
           h("span",{class:"mn",title:"Neu: "+p.neu},dia?gem(13):null,p.neu),
-          h("span",{class:"mg"},"Geschafft! +"+(2*m)),
-          h("button",{class:"mr","aria-label":"„"+p.neu+"“ zurücksetzen",title:"Zurücksetzen",onclick:()=>flip(()=>setVal(cur,p.id,2))},
+          h("span",{class:"mg v"+v},v===2?"Geschafft! +"+(2*m):v===1?"Teilweise +"+m:"Nicht geschafft"),
+          h("button",{class:"mr","aria-label":"„"+p.neu+"“ zurücksetzen",title:"Zurücksetzen",onclick:()=>flip(()=>setVal(cur,p.id,v))},
             svgEl('<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'))));
       return h("div",{class:"pair"+(dia?" dia":"")+(v===2?" done":"")+(ws2&&ws2!=="dran"&&v!==2&&v!==1?" optional":""),"data-pid":p.id,style:"--c:"+catColor(p.cat)},
         dia?h("div",{class:"diahead"},gem(18),h("b",null,"Diamant-Gewohnheit"),h("span",null,"doppelte Punkte")):null,
