@@ -222,6 +222,13 @@ body.locked{overflow:hidden}
 .pill.dran{color:var(--new);background:var(--new-soft)}
 .pill.erreicht,.pill.erledigt{color:var(--muted);background:var(--raise)}
 .wdseg{grid-template-columns:repeat(7,1fr)}
+.modeseg{grid-template-columns:repeat(3,1fr)}
+.everyrow{display:flex;flex-direction:column;gap:8px}
+.evl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.88rem;color:var(--fg)}
+.evl input{font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+.evl input[type=number]{width:5em;text-align:center}
+.evl input:focus{outline:none;border-color:var(--new)}
+.evhint{font-size:.75rem;color:var(--muted)}
 .fx .conf{position:absolute;border-radius:1px;box-shadow:none}
 .fx .float.huge{font-size:3.4rem;text-shadow:0 0 30px var(--new-glow),0 0 60px var(--new-glow)}
 .bigmsg{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center;max-width:90vw}
@@ -415,6 +422,7 @@ function mult(p){ return isDia(p)?2:1; }
 function sortedPairs(){ return cfg.pairs.slice().sort((a,b)=>isDia(b)-isDia(a)); }
 function pairWeek(p,ws,uptoIdx){ // uptoIdx: last weekday index to include (0..6)
   const ds=weekDates(ws).slice(0,uptoIdx+1), m=mult(p);
+  if(p.every){ let got=0,max=0,logged=0; ds.forEach(d=>{ if(dueOn(p,d)){ max+=2; logged++; } const v=val(d,p.id); if(v)got+=v; }); return {got:got*m,max:max*m,logged,count:null}; }
   if(!p.freq){ let got=0,logged=0; ds.forEach(d=>{const v=val(d,p.id); if(v!==null){got+=v;logged++;}}); return {got:got*m,max:ds.length*2*m,logged,count:null}; }
   let c=0; ds.forEach(d=>{const v=val(d,p.id); if(v===2)c+=1; else if(v===1)c+=0.5;});
   return {got:Math.min(c,p.freq)*2*m,max:p.freq*2*m,logged:c,count:c};
@@ -423,6 +431,7 @@ function careWeek(ws,uptoIdx){ let n=0; weekDates(ws).slice(0,uptoIdx+1).forEach
 function weekPts(ws,uptoIdx){ let t=0,m=0; cfg.pairs.forEach(p=>{const r=pairWeek(p,ws,uptoIdx); t+=r.got; m+=r.max;}); return {t:t+careWeek(ws,uptoIdx),pairsT:t,m}; }
 function dayPts(date){ let t=0; cfg.pairs.forEach(p=>{const v=val(date,p.id); if(v!==null)t+=v*mult(p);}); cfg.care.forEach(c=>{if(careDone(date,c.id))t+=2;}); return t; }
 function streak(p){ let n=0; let d=val(today,p.id)===2?today:add(today,-1);
+  if(p.every) return {n:0,unit:""};
   if(p.freq){ // weeks hitting target
     let ws=monday(today); if(pairWeek(p,ws,6).count<p.freq) ws=add(ws,-7);
     while(pairWeek(p,ws,6).count>=p.freq){n++; ws=add(ws,-7); if(n>200)break;} return {n,unit:n===1?"Woche":"Wochen"}; }
@@ -511,6 +520,8 @@ function viewHeute(){
       let ws2=null;
       if(p.freq){ const r=pairWeek(p,ws,idx); ws2=weekStatus(p,cur); const k=v===2||v===1?"erledigt":ws2;
         meta=[(r.count%1?r.count.toFixed(1):r.count)+"/"+p.freq+" ",h("span",{class:"pill "+k},k==="erledigt"?"erledigt":k==="dran"?"heute dran":k==="erreicht"?"Ziel erreicht":"optional")]; }
+      else if(p.every){ const ii=intervalInfo(p,cur); ws2=ii.due?"dran":"optional"; const k=v===2||v===1?"erledigt":ws2;
+        meta=["alle "+p.every+" T."+(ii.last?" · zuletzt vor "+ii.since+" T.":"")+" ",h("span",{class:"pill "+k},k==="erledigt"?"erledigt":ii.due?(ii.left<0?(-ii.left)+" T. überfällig":"fällig"):"in "+ii.left+" T.")]; }
       else { const s=streak(p); meta=s.n?s.n+" "+s.unit+" am Stück":"täglich"; }
       if(v!==null&&!expanded.has(p.id)&&!justDone.has(p.id)) return h("div",{class:"pair mini"+(v===2?" done":"")+(dia?" dia":""),"data-pid":p.id,style:"--c:"+catColor(p.cat)},
         h("div",{class:"minirow"},
@@ -538,7 +549,14 @@ function viewHeute(){
 // Tagesfortschritt: jede Gewohnheit ein Segment, Ziel ist "alles auf 2"
 // Wochenziele: an festen Tagen fällig; ohne feste Tage erst, wenn es knapp wird. Sonst freiwillig (Bonus).
 function weekDone(p,date){ const ws=monday(date), idx=diff(date,ws); return idx>0?pairWeek(p,ws,idx-1).count:0; }
-function dueOn(p,date){ if(!p.freq) return true; const v=val(date,p.id); if(v===1||v===2) return true;
+// "Alle X Tage": fällig, wenn die letzte Erledigung (oder der eingetragene Zeitstempel) X Tage zurückliegt
+function lastDone(p,date){ let found=null; for(let i=1;i<=400;i++){ const d=add(date,-i); if(val(d,p.id)===2){ found=d; break; } }
+  if(p.last&&p.last<date&&(!found||p.last>found)) found=p.last; return found; }
+function intervalInfo(p,date){ const last=lastDone(p,date); if(!last) return {due:true,last:null,left:0};
+  const since=diff(date,last), left=p.every-since; return {due:left<=0,last,since,left}; }
+function dueOn(p,date){ const v=val(date,p.id);
+  if(p.every){ if(v===1||v===2) return true; return intervalInfo(p,date).due; }
+  if(!p.freq) return true; if(v===1||v===2) return true;
   const ws=monday(date), idx=diff(date,ws), done=weekDone(p,date), rem=p.freq-done, left=7-idx;
   if(rem<=0) return false;
   if(p.days&&p.days.length&&p.days.includes(parse(date).getDay())) return true;
@@ -654,7 +672,7 @@ function viewPlan(){
   frag.push(h("p",{class:"note"},"Tippe auf eine Gewohnheit, um sie zu ändern."+(cfg.diamond?"":" Mach eine davon zu deiner Diamant-Gewohnheit: Sie steht immer oben und zählt doppelt.")));
   frag.push(h("button",{class:"addbig",onclick:()=>openEditor(null)},"+ Neue Gewohnheit"));
   frag.push(h("div",{class:"list"},sortedPairs().map(p=>h("button",{class:"planrow"+(isDia(p)?" dia":""),style:"--c:"+catColor(p.cat),onclick:()=>openEditor(p)},
-    h("div",{class:"head"},isDia(p)?gem(18):null,chip(p.cat),h("span",{class:"meta"},p.freq?p.freq+"× pro Woche":"täglich"),h("span",{class:"edit"},pencil())),
+    h("div",{class:"head"},isDia(p)?gem(18):null,chip(p.cat),h("span",{class:"meta"},p.every?"alle "+p.every+" Tage":p.freq?p.freq+"× pro Woche":"täglich"),h("span",{class:"edit"},pencil())),
     swap(p)))));
   frag.push(h("div",{class:"sec"},h("h2",null,"Effekte"),
     h("div",{class:"seg fxseg"},[["aus","Aus"],["dezent","Dezent"],["stark","Stark"]].map(([k,t])=>h("button",{"aria-pressed":String((cfg.fx||"stark")===k),onclick:()=>{cfg.fx=k; saveCfg(); render(); if(k!=="aus"){ const b=viewEl.querySelector(".fxseg button[aria-pressed=true]"); pop(b,1.15); burst(b,k==="stark"?40:12,k==="stark"?120:50); if(k==="stark") confetti(60);} }},t)))));
@@ -819,7 +837,7 @@ function celebrate(pid,v,before){ if(tab!=="heute") return;
 let ed=null; // {d: Entwurf, orig: Paar|null, del:false}
 const PLAN_RE=/^\s*wenn\s+(.*?),\s*dann\s+(.*?)[.!]?\s*$/i;
 function openEditor(p,fromLib){
-  const d=p?Object.assign({},p):{cat:"Sonstiges",old:"",neu:"",plan:"",mini:"",tip:"",freq:0}; d.days=(d.days||[]).slice(); d.dia=!!p&&!fromLib&&p.id===cfg.diamond; d.why=d.why||"";
+  const d=p?Object.assign({},p):{cat:"Sonstiges",old:"",neu:"",plan:"",mini:"",tip:"",freq:0}; d.days=(d.days||[]).slice(); d.every=d.every||0; d.last=d.last||""; d.mode=d.every?"every":d.freq?"week":"daily"; d.dia=!!p&&!fromLib&&p.id===cfg.diamond; d.why=d.why||"";
   const m=PLAN_RE.exec(d.plan||""); d.wenn=m?m[1]:""; d.dann=m?m[2]:(d.plan||"");
   ed={d,orig:fromLib?null:p,del:false,fresh:true,init:JSON.stringify(d),ask:false}; renderEditor();
   setTimeout(()=>{const i=document.getElementById(p?"ed-neu":"ed-old"); i&&i.focus();},30);
@@ -833,7 +851,7 @@ function saveEditor(){
   const d=ed.d; if(!d.neu.trim()){ const i=document.getElementById("ed-neu"); i.focus(); i.classList.add("bad"); return; }
   const w=d.wenn.trim(), t=d.dann.trim();
   const plan = w&&t ? "Wenn "+w+", dann "+t.replace(/[.!]$/,"")+"." : (w?"Wenn "+w:t);
-  const out={id:ed.orig?ed.orig.id:uid(),cat:d.cat,old:d.old.trim(),neu:d.neu.trim(),plan,mini:d.mini.trim(),tip:d.tip.trim(),freq:d.freq,days:d.freq?d.days.slice(0,7):[],why:d.why.trim()};
+  const out={id:ed.orig?ed.orig.id:uid(),cat:d.cat,old:d.old.trim(),neu:d.neu.trim(),plan,mini:d.mini.trim(),tip:d.tip.trim(),freq:d.mode==="week"?(d.freq||1):0,days:d.mode==="week"?d.days.slice(0,7):[],every:d.mode==="every"?Math.max(2,Math.min(365,parseInt(d.every)||7)):0,last:d.mode==="every"&&/^\d{4}-\d{2}-\d{2}$/.test(d.last)?d.last:"",why:d.why.trim()};
   if(d.dia) cfg.diamond=out.id; else if(cfg.diamond===out.id) cfg.diamond=null;
   if(ed.orig){ const i=cfg.pairs.findIndex(x=>x.id===ed.orig.id); if(i>=0) cfg.pairs[i]=out; } else cfg.pairs.unshift(out); // neue Gewohnheiten oben (nur der Diamant steht noch darüber)
   saveCfg(); closeEditor(); render();
@@ -865,9 +883,14 @@ function renderEditor(){
           h("i",{class:"sw2"})),
         d.dia?h("label",{class:"whylbl",for:"ed-why"},"Wer will ich damit sein?",ta("ed-why","Ich bin jemand, der hält, was er sich vornimmt.","why")):null),
       h("div",{class:"sec"},h("div",{class:"lbl"},"Wie oft"),
-        h("div",{class:"seg"},[0,1,2,3,4,5].map(n=>h("button",{"aria-pressed":String(d.freq===n),onclick:()=>{d.freq=n; renderEditor();}},n===0?"Täglich":n+"×"))),
-        d.freq?h("div",{class:"lbl",style:"margin-top:6px"},"Feste Tage ",h("span",null,"optional. Ohne feste Tage bist du frei, bis es knapp wird.")):null,
-        d.freq?h("div",{class:"seg wdseg"},[1,2,3,4,5,6,0].map(w=>h("button",{"aria-pressed":String(d.days.includes(w)),onclick:()=>{ d.days=d.days.includes(w)?d.days.filter(x=>x!==w):d.days.concat([w]); renderEditor(); }},WD[w]))):null),
+        h("div",{class:"seg modeseg"},[["daily","Täglich"],["week","Pro Woche"],["every","Alle X Tage"]].map(([k,t])=>h("button",{"aria-pressed":String(d.mode===k),onclick:()=>{ d.mode=k; if(k==="week"&&!d.freq) d.freq=2; if(k==="every"&&!d.every) d.every=7; renderEditor(); }},t))),
+        d.mode==="week"?h("div",{class:"seg"},[1,2,3,4,5,6].map(n=>h("button",{"aria-pressed":String(d.freq===n),onclick:()=>{d.freq=n; renderEditor();}},n+"×"))):null,
+        d.mode==="every"?h("div",{class:"everyrow"},
+          h("label",{for:"ed-every",class:"evl"},"Alle",h("input",{id:"ed-every",type:"number",min:"2",max:"365",inputmode:"numeric",value:String(d.every),oninput:e=>{d.every=parseInt(e.target.value)||0; e.target.closest(".everyrow").querySelectorAll(".chipbtn").forEach(c=>c.setAttribute("aria-pressed",String(Number(c.dataset.n)===d.every)));}}),"Tage"),
+          h("div",{class:"chips"},[2,3,7,14,28].map(n=>h("button",{class:"chipbtn","data-n":n,"aria-pressed":String(d.every===n),style:"--c:var(--new)",onclick:()=>{d.every=n; renderEditor();}},n===7?"wöchentlich":n===14?"14 Tage":n===28?"4 Wochen":n+" Tage")))):null,
+        d.mode==="every"?h("label",{class:"evl",for:"ed-last"},"Zuletzt erledigt am",h("input",{id:"ed-last",type:"date",max:today,value:d.last,onchange:e=>{d.last=e.target.value;}}),h("span",{class:"evhint"},"optional, z. B. letzter Friseurtermin")):null,
+        d.mode==="week"?h("div",{class:"lbl",style:"margin-top:6px"},"Feste Tage ",h("span",null,"optional. Ohne feste Tage bist du frei, bis es knapp wird.")):null,
+        d.mode==="week"?h("div",{class:"seg wdseg"},[1,2,3,4,5,6,0].map(w=>h("button",{"aria-pressed":String(d.days.includes(w)),onclick:()=>{ d.days=d.days.includes(w)?d.days.filter(x=>x!==w):d.days.concat([w]); renderEditor(); }},WD[w]))):null),
       h("div",{class:"sec plan"},h("div",{class:"lbl"},"Wenn-Dann-Plan ",h("span",null,"erscheint als Erinnerung im Heute-Tab")),
         h("div",{class:"wd"},h("b",null,"Wenn"),ta("ed-wenn","ich nach dem Essen Lust auf Süßes bekomme","wenn")),
         h("div",{class:"wd"},h("b",null,"dann"),ta("ed-dann","trinke ich einen Tee","dann"))),
