@@ -160,6 +160,9 @@ body.locked{overflow:hidden}
 .wbar u{position:absolute;top:0;bottom:0;width:2px;background:var(--fg);opacity:.55;border-radius:1px}
 .wlbl{display:flex;align-items:center;gap:6px;min-width:0;font-size:.88rem;font-weight:600;line-height:1.3;color:var(--fg);overflow-wrap:anywhere}
 .wlbl .gem{flex:none}
+.tipsbox summary{color:var(--muted);font-weight:600;font-size:.88rem}
+.tipsbox[open] summary{margin-bottom:10px}
+.tipn{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--raise);color:var(--fg);font-size:.75rem;margin-left:4px}
 .chartcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px 4px;display:flex;flex-direction:column;gap:4px}
 .charthead{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}
 .charthead b{color:var(--fg);font-variant-numeric:tabular-nums;font-weight:600}
@@ -513,7 +516,6 @@ function viewHeute(){
     frag.push(lineChart(Array.from({length:7},(_,i)=>{ const d=add(cur,i-6), dd=parse(d);
       return {label:d===today?"Heute":WD[dd.getDay()]+" "+dd.getDate()+".", value:dayPts(d), max:dayMax(d), hi:dayMax(d)>0&&fullDay(d), cur:d===cur}; }),
       "Punkte der letzten 7 Tage",[h("span",{class:"ttl"},"Letzte 7 Tage"),dayCounter(),statItem("Woche",a.t+" Pkt"),statItem("vs. Vorwoche",(delta>0?"+":"")+delta,delta>0?"up":delta<0?"down":"")])); }
-  if(cur===today) frag.push(h("div",{class:"tips"},recommendations().map(r=>h("div",{class:"tip "+r.k},r.t,h("small",null,r.s)))));
   frag.push(h("div",{class:"list"},
     sortedPairs().map(p=>{
       const v=val(cur,p.id); let meta; const dia=isDia(p), m=mult(p);
@@ -543,6 +545,8 @@ function viewHeute(){
     })
   ));
   frag.push(h("button",{class:"addbig",onclick:()=>openEditor(null)},"+ Neue Gewohnheit"));
+  if(cur===today){ const recs=recommendations().filter(r=>!/^Fokus heute/.test(r.t)); if(recs.length) frag.push(h("details",{class:"tipsbox"},
+    h("summary",null,"Hinweise ",h("span",{class:"tipn"},String(recs.length))),h("div",{class:"tips"},recs.map(r=>h("div",{class:"tip "+r.k},r.t,h("small",null,r.s)))))); }
   return frag;
 }
 
@@ -616,7 +620,7 @@ function viewWoche(){
 // Liniendiagramm mit Fläche: x = Zeit, y = Punkte. Gestrichelt = mögliches Maximum.
 let chartN=0;
 function lineChart(items,aria,head,unit){
-  const W=360,H=92,pl=12,pr=12,pt=16,pb=18,iw=W-pl-pr,ih=H-pt-pb; const ns="http://www.w3.org/2000/svg"; const id="g"+(++chartN);
+  const W=Math.round(Math.min(620,Math.max(300,(viewEl.clientWidth||360)-26))),H=92,pl=12,pr=12,pt=16,pb=18,iw=W-pl-pr,ih=H-pt-pb; const ns="http://www.w3.org/2000/svg"; const id="g"+(++chartN);
   const s=(t,a)=>{const e=document.createElementNS(ns,t); for(const k in a)e.setAttribute(k,a[k]); return e;};
   const svg=s("svg",{viewBox:"0 0 "+W+" "+H,width:"100%",role:"img","aria-label":aria});
   const ymax=Math.max(1,...items.map(i=>Math.max(i.value,i.max||0)));
