@@ -1008,7 +1008,12 @@ function render(){
   const content = tab==="heute"?viewHeute():tab==="woche"?viewWoche():viewPlan();
   const recs=recommendations().filter(r=>!/^Fokus heute/.test(r.t));
   const tb=document.getElementById("tipsbtn"), badge=tb.querySelector(".tipbadge");
-  badge.hidden=!recs.length||showTips; badge.textContent=String(recs.length); tb.setAttribute("aria-expanded",String(showTips));
+  // Gelesene Hinweise merken: der rote Punkt zeigt nur neue
+  let seen=[]; try{ seen=JSON.parse(localStorage.getItem("umschalten-seen")||"[]"); }catch(e){}
+  const keys=recs.map(r=>r.t);
+  if(showTips&&keys.some(k=>!seen.includes(k))){ seen=keys; try{ localStorage.setItem("umschalten-seen",JSON.stringify(seen)); }catch(e){} }
+  const unseen=keys.filter(k=>!seen.includes(k)).length;
+  badge.hidden=!unseen||showTips; badge.textContent=String(unseen); tb.setAttribute("aria-expanded",String(showTips));
   const panel=showTips?h("div",{class:"tipspanel",id:"tipspanel"},h("div",{class:"tph"},h("span",null,"Hinweise"),h("button",{"aria-label":"Hinweise schließen",onclick:()=>{showTips=false; render();}},"×")),
     recs.length?h("div",{class:"tips"},recs.map(r=>h("div",{class:"tip "+r.k},r.t,h("small",null,r.s)))):h("p",{class:"note",style:"margin:0"},"Gerade keine Hinweise. Weiter so.")):null;
   const box=h("div",{style:"display:flex;flex-direction:column;gap:16px"},panel,content);
