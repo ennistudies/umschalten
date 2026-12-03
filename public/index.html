@@ -592,7 +592,10 @@ function viewHeute(){
         dotPick&&dotPick.pid===p.id?pickRow(p,dotPick.date):null
       );
     };
-  const all=sortedPairs(), due=all.filter(p=>isDue(p,cur)), opt=all.filter(p=>!isDue(p,cur));
+  // Erledigte (eingeklappte) wandern ans Ende ihres Bereichs, offene bleiben oben
+  const closed=p=>val(cur,p.id)!==null&&!expanded.has(p.id)&&!justDone.has(p.id);
+  const all=sortedPairs().map((p,i)=>({p,i})).sort((a,b)=>closed(a.p)-closed(b.p)||a.i-b.i).map(x=>x.p);
+  const due=all.filter(p=>isDue(p,cur)), opt=all.filter(p=>!isDue(p,cur));
   frag.push(h("div",{class:"list"},due.map(card)));
   if(opt.length){ frag.push(h("h3",{class:"sechead"},"Optional",h("span",null,"zählt als Bonus")));
     frag.push(h("div",{class:"list"},opt.map(card))); }
