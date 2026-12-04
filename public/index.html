@@ -443,6 +443,18 @@ h1,h2,h3{font-family:var(--display)}
 .cnt.full b,.cnt.full small{color:#fff!important}
 .bigmsg b{font-weight:800;letter-spacing:.02em}
 h1{font:800 1.9rem/1.1 var(--display);letter-spacing:.01em;text-transform:none}
+
+.pwrap{display:flex;flex-direction:column;gap:6px}
+.pbar{position:relative;height:16px;border-radius:999px;background:var(--raise);overflow:visible}
+.pbar .pfill{position:absolute;inset:0 auto 0 0;border-radius:999px;background:linear-gradient(90deg,#a9c4ef,var(--new));transition:width .9s cubic-bezier(.3,.9,.3,1) .35s;box-shadow:0 0 12px var(--new-glow)}
+.pbar .pfill.over{background:linear-gradient(90deg,#a9c4ef,var(--new) var(--th),var(--gold) var(--th),#f3c94c);box-shadow:0 0 16px rgba(247,220,132,.45)}
+.pbar .pth{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--gold-line);box-shadow:0 0 0 2px var(--card,var(--surface))}
+:root:not([data-theme="light"]) .pbar .pth{background:var(--gold);box-shadow:0 0 0 2px #262e39}
+.plbl{display:flex;font-size:.78rem;color:var(--muted)}
+.plbl small{flex:none;font-size:inherit}
+.plbl .xm{margin-left:auto;color:var(--gold-line);padding-left:8px}
+:root:not([data-theme="light"]) .plbl .xm{color:var(--gold)}
+@media (prefers-reduced-motion:reduce){.pbar .pfill{transition:none}}
 </style>
 </head>
 <body>
@@ -689,7 +701,8 @@ function viewHeute(){
     };
   // Erledigte (eingeklappte) wandern ans Ende ihres Bereichs, offene bleiben oben
   const closed=p=>val(cur,p.id)!==null&&!expanded.has(p.id)&&!justDone.has(p.id);
-  const all=sortedPairs().map((p,i)=>({p,i})).sort((a,b)=>closed(a.p)-closed(b.p)||a.i-b.i).map(x=>x.p);
+  const pts=p=>closed(p)?(val(cur,p.id)||0)*mult(p):99; // Erledigte: 4, 2, 1, 0 Punkte
+  const all=sortedPairs().map((p,i)=>({p,i})).sort((a,b)=>closed(a.p)-closed(b.p)||pts(b.p)-pts(a.p)||a.i-b.i).map(x=>x.p);
   const due=all.filter(p=>isDue(p,cur)), opt=all.filter(p=>!isDue(p,cur));
   if(due.length) frag.push(h("h3",{class:"sechead"},cur===today?"Heute fällig ":"Fällig ",h("span",null,"("+due.length+")")));
   frag.push(h("div",{class:"list"},due.map(card)));
@@ -719,8 +732,8 @@ function isDue(p,date){
 function weekStatus(p,date){ const done=weekDone(p,date); if(done>=p.freq) return "erreicht"; return isDue(p,date)?"dran":"optional"; }
 function fullDay(date){ const ps=cfg.pairs.filter(p=>isDue(p,date)); return ps.length>0&&ps.every(p=>val(date,p.id)===2); }
 function progressState(){ const ps=sortedPairs().filter(p=>isDue(p,cur)); let got=0,max=0,bonus=0; ps.forEach(p=>{const v=val(cur,p.id); if(v)got+=v*mult(p); max+=2*mult(p);});
-  sortedPairs().forEach(p=>{ if(!isDue(p,cur)){ const v=val(cur,p.id); if(v) bonus+=v*mult(p); } });
-  const open=ps.filter(p=>val(cur,p.id)!==2).length; return {ps,got,max,bonus,open,full:ps.length>0&&open===0}; }
+  let optMax=0; sortedPairs().forEach(p=>{ if(!isDue(p,cur)){ optMax+=2*mult(p); const v=val(cur,p.id); if(v) bonus+=v*mult(p); } });
+  const open=ps.filter(p=>val(cur,p.id)!==2).length; return {ps,got,max,bonus,optMax,total:got+bonus,open,full:ps.length>0&&open===0}; }
 function progressBlock(ws,idx,a,delta){
   const fulls=weekDates(ws).slice(0,idx+1).filter(fullDay).length;
   return h("div",{class:"statcard stats"},
@@ -740,18 +753,28 @@ function hero(a,delta){
     :st.open===1?"Fast geschafft! Noch eine bis zum Tagesziel."
     :"Guter Anfang! Noch "+z(st.open)+" bis zum Tagesziel.";
   const dd=parse(cur), label=(cur===today?"Heute":cur===add(today,-1)?"Gestern":WD[dd.getDay()])+" · "+["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"][dd.getDay()]+", "+dd.getDate()+"."+(dd.getMonth()+1)+".";
-  const seg=(p,x)=>h("i",{class:(x?"x ":"")+(val(cur,p.id)===null?"":"v"+val(cur,p.id))+(isDia(p)?" dia":"")});
   const sk=fullStreak();
   return h("section",{class:"hero"+(st.full?" full":"")},
     h("div",{class:"hlabel"},h("span",null,label),dayCounter()),
     h("p",{class:"hmsg"},msg),
-    h("div",{class:"hsegs"},
-      st.ps.length?h("div",{class:"hgrp",style:"flex:"+st.ps.length},h("div",{class:"segs"},st.ps.map(p=>seg(p))),h("small",null,"Tagesziel")):null,
-      opt.length?h("div",{class:"hgrp",style:"flex:"+opt.length},h("div",{class:"segs"},opt.map(p=>seg(p,true))),h("small",null,"Extrameile")):null),
+    pbar(st),
     h("div",{class:"hfoot"},
       sk?h("span",{class:"streak"},"🔥 "+sk+(sk===1?" voller Tag":" Tage in Folge")):null,
       h("span",{class:"hstat"},"Woche ",h("b",null,a.t+" Pkt")),
       h("span",{class:"hstat"},"vs. Vorwoche ",h("b",{class:delta>0?"up":delta<0?"down":""},(delta>0?"+":"")+delta))));
+}
+// Durchgehender Punktestreifen: links Tagesziel, ab der Schwelle Extrameile (gold)
+let barShown=null;
+function pbar(st){
+  const cap=Math.max(1,st.max+st.optMax), th=st.max/cap*100, pct=Math.min(100,st.total/cap*100);
+  const from=barShown&&barShown.cap===cap&&barShown.cur===cur?barShown.pct:pct; barShown={cap,pct,cur};
+  const fill=h("i",{class:"pfill"+(st.total>st.max?" over":""),style:"width:"+from+"%;--th:"+(st.total?st.max/st.total*100:100)+"%"});
+  const bar=h("div",{class:"pbar",id:"pbar",role:"img","aria-label":st.total+" von "+st.max+" Punkten"+(st.optMax?", Extrameile bis "+cap:"")},fill,
+    st.optMax&&st.max?h("u",{class:"pth",style:"left:"+th+"%"}):null);
+  if(from!==pct){ requestAnimationFrame(()=>requestAnimationFrame(()=>{ fill.style.width=pct+"%"; })); }
+  return h("div",{class:"pwrap"},bar,
+    h("div",{class:"plbl"},st.max?h("small",{style:"width:"+th+"%"},"Tagesziel "+st.max):null,
+      st.optMax?h("small",{class:"xm"},"Extrameile +"+st.optMax):null));
 }
 // Tageszähler im Diagrammkopf: Ziel der fliegenden Punkte
 function dayCounter(){ const st=progressState();
@@ -999,6 +1022,10 @@ function celebrate(pid,v,before){ if(tab!=="heute") return;
     countUp(n3,before.got,after.got); if(b3){ b3.classList.toggle("full",after.full); pop(b3,strong?1.25:1.1);
       if(b3.animate) b3.animate([{boxShadow:"0 0 0 0 rgba(143,179,234,0)"},{boxShadow:"0 0 "+(strong?28:14)+"px 4px rgba(143,179,234,.55)",offset:.3},{boxShadow:"0 0 0 0 rgba(143,179,234,0)"}],{duration:800,easing:"ease-out"}); }
     burst(n3,strong?24:8,strong?80:40);
+    if(after.max&&after.optMax&&before.total<=before.max&&after.total>after.max){
+      setTimeout(()=>{ const th=document.querySelector("#pbar .pth"); burst(th||n3,strong?90:30,strong?200:90); pop(document.getElementById("pbar"),1.04);
+        if(strong){ flash("rgba(247,220,132,.7)",.9); confetti(160); bigMsg("Extrameile","Über dem Tagesziel."); } else toast("Extrameile! Über dem Tagesziel.",true); },700);
+    }
     if(v===2&&after.full&&!before.full){
       setTimeout(()=>{ burst(document.getElementById("dcnt"),strong?140:48,strong?320:140);
         if(strong){ flash("rgba(143,179,234,.8)",1); shake(12); confetti(260); setTimeout(()=>confetti(160),900); bigMsg("Voller Tag","Alles auf 2."); }
