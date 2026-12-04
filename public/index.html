@@ -702,7 +702,7 @@ function viewHeute(){
   // Erledigte (eingeklappte) wandern ans Ende ihres Bereichs, offene bleiben oben
   const closed=p=>val(cur,p.id)!==null&&!expanded.has(p.id)&&!justDone.has(p.id);
   const pts=p=>closed(p)?(val(cur,p.id)||0)*mult(p):99; // Erledigte: 4, 2, 1, 0 Punkte
-  const all=sortedPairs().map((p,i)=>({p,i})).sort((a,b)=>closed(a.p)-closed(b.p)||pts(b.p)-pts(a.p)||a.i-b.i).map(x=>x.p);
+  const all=sortedPairs().filter(p=>!hiddenOn(p,cur)).map((p,i)=>({p,i})).sort((a,b)=>closed(a.p)-closed(b.p)||pts(b.p)-pts(a.p)||a.i-b.i).map(x=>x.p);
   const due=all.filter(p=>isDue(p,cur)), opt=all.filter(p=>!isDue(p,cur));
   if(due.length) frag.push(h("h3",{class:"sechead"},cur===today?"Heute fällig ":"Fällig ",h("span",null,"("+due.length+")")));
   frag.push(h("div",{class:"list"},due.map(card)));
@@ -722,6 +722,8 @@ function intervalInfo(p,date){ const last=lastDone(p,date); if(!last) return {du
   const since=diff(date,last), left=p.every-since; return {due:left<=0,last,since,left}; }
 function dueOn(p,date){ const v=val(date,p.id); return v===1||v===2||isDue(p,date); }
 // Fällig unabhängig vom heutigen Eintrag; nicht fällige gelten als optional (Bonus)
+// "Alle X Tage" vor dem Termin: heute gar nicht anzeigen (außer es ist schon etwas eingetragen)
+function hiddenOn(p,date){ return !!p.every&&!isDue(p,date)&&val(date,p.id)===null; }
 function isDue(p,date){
   if(p.every) return intervalInfo(p,date).due;
   if(!p.freq) return true;
@@ -732,7 +734,7 @@ function isDue(p,date){
 function weekStatus(p,date){ const done=weekDone(p,date); if(done>=p.freq) return "erreicht"; return isDue(p,date)?"dran":"optional"; }
 function fullDay(date){ const ps=cfg.pairs.filter(p=>isDue(p,date)); return ps.length>0&&ps.every(p=>val(date,p.id)===2); }
 function progressState(){ const ps=sortedPairs().filter(p=>isDue(p,cur)); let got=0,max=0,bonus=0; ps.forEach(p=>{const v=val(cur,p.id); if(v)got+=v*mult(p); max+=2*mult(p);});
-  let optMax=0; sortedPairs().forEach(p=>{ if(!isDue(p,cur)){ optMax+=2*mult(p); const v=val(cur,p.id); if(v) bonus+=v*mult(p); } });
+  let optMax=0; sortedPairs().forEach(p=>{ if(!isDue(p,cur)&&!hiddenOn(p,cur)){ optMax+=2*mult(p); const v=val(cur,p.id); if(v) bonus+=v*mult(p); } });
   const open=ps.filter(p=>val(cur,p.id)!==2).length; return {ps,got,max,bonus,optMax,total:got+bonus,open,full:ps.length>0&&open===0}; }
 function progressBlock(ws,idx,a,delta){
   const fulls=weekDates(ws).slice(0,idx+1).filter(fullDay).length;
