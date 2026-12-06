@@ -471,6 +471,10 @@ h1{font:800 1.9rem/1.1 var(--display);letter-spacing:.01em;text-transform:none}
 .streak{margin-left:auto;background:none;box-shadow:none;padding:0;color:var(--muted);font-weight:600}
 .pill.mult{background:transparent;color:var(--gold-line);border:1px solid var(--gold-line);font-weight:700}
 :root:not([data-theme="light"]) .pill.mult{color:var(--gold);border-color:color-mix(in srgb,var(--gold) 60%,transparent)}
+
+.pair .meta{display:inline-flex;align-items:center;gap:8px}
+.pair .meta .pill{background:none;border:0;color:inherit;padding:0;margin:0;text-transform:none;letter-spacing:0;font-size:inherit;font-weight:inherit}
+.ptsv{font:800 .9rem var(--body);color:var(--new);background:var(--new-soft);border:1px solid color-mix(in srgb,var(--new) 45%,transparent);padding:3px 10px;border-radius:999px;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -709,7 +713,7 @@ function viewHeute(){
       else if(p.every){ const ii=intervalInfo(p,cur); ws2=ii.due?"dran":"optional"; const k=v===2||v===1?"erledigt":ws2;
         meta=["alle "+p.every+" T."+(ii.last?" · zuletzt vor "+ii.since+" T.":"")+" ",h("span",{class:"pill "+k},k==="erledigt"?"erledigt":ii.due?(ii.left<0?(-ii.left)+" T. überfällig":"fällig"):"in "+ii.left+" T.")]; }
       else { const s=streak(p); meta=s.n?s.n+" "+s.unit+" am Stück":"täglich"; }
-      { const n=v>=1?runN(p,cur,v):runN(p,cur,2), x=smult(n); if(x>1) meta=[].concat(meta,h("span",{class:"pill mult",title:"Serie: "+n+" Tage in Folge. Punkte "+fmtX(x)+(n>=7?" (Maximum)":"")},"🔥 "+fmtX(x))); }
+      { const n=runN(p,cur,2), x=smult(n); meta=[].concat(meta,h("span",{class:"ptsv",title:"„Geschafft“ bringt heute "+ptsFor(p,cur,2)+" Punkte"+(x>1?" (Serie "+n+" Tage, "+fmtX(x)+")":"")},ptsFor(p,cur,2)+" Pkt")); }
       if(v!==null&&!expanded.has(p.id)&&!justDone.has(p.id)) return h("div",{class:"pair mini"+(v===2?" done":"")+(dia?" dia":""),"data-pid":p.id,style:"--c:"+catColor(p.cat)},
         h("div",{class:"minirow"},
           h("span",{class:"ms",title:"Statt: "+p.old},p.old||"–"),
