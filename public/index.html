@@ -476,7 +476,7 @@ h1{font:800 1.9rem/1.1 var(--display);letter-spacing:.01em;text-transform:none}
 .pair .meta .pill{background:none;border:0;color:inherit;padding:0;margin:0;text-transform:none;letter-spacing:0;font-size:inherit;font-weight:inherit}
 .ptsv{font:800 .9rem var(--body);color:var(--new);background:var(--new-soft);border:1px solid color-mix(in srgb,var(--new) 45%,transparent);padding:3px 10px;border-radius:999px;font-variant-numeric:tabular-nums}
 .tipact{margin-top:8px;align-self:flex-start;display:inline-block;border:0;background:var(--btn);color:#fff;box-shadow:var(--btn-glow);font:600 .82rem var(--body);padding:6px 14px;border-radius:999px;cursor:pointer}
-.todaybtn{flex:none;border:1px solid var(--gold-line)!important;background:var(--gold)!important;color:var(--gold-ink)!important;font:700 .78rem var(--body)!important;padding:0 10px!important;border-radius:999px!important;align-self:center;height:28px}
+.todaybtn{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:clip}
 .optsec{margin-top:10px;border:1.5px dashed var(--line);border-radius:22px;padding:12px 10px 10px;display:flex;flex-direction:column;gap:10px;background:color-mix(in srgb,var(--bg) 60%,transparent)}
 .opthead{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:0 4px}
 .opthead b{font:700 .95rem var(--display);color:var(--muted)}
@@ -494,7 +494,8 @@ h1{font:800 1.9rem/1.1 var(--display);letter-spacing:.01em;text-transform:none}
 .bonusbtn:hover{background:var(--mid-soft)}
 .tabs.past{gap:3px}
 .tabs.past .tab .nv{width:18px}
-.tabs.past .tab.on{flex:0 0 auto}
+.tabs.past .tab,.tabs.past .todaybtn{flex:1 1 0}
+.tabs.past .tab.on{min-width:max-content}
 .tabs.past .tab.on .tl{overflow:visible;padding-inline:0}
 .tabs.past .tabs button{padding-inline:4px}
 .tabs.past .tab:not(.on) .tl{padding-inline:2px;text-overflow:clip}
