@@ -520,6 +520,8 @@ h1{font:800 1.9rem/1.1 var(--display);letter-spacing:.01em;text-transform:none}
 .pair .hint.mini b{color:var(--gold-line)}
 :root:not([data-theme="light"]) .pair .hint.mini b{color:var(--gold)}
 @media (prefers-reduced-motion:no-preference){.pair .hint.mini{animation:up .2s ease-out}}
+/* Standardgröße am Bildschirm: entspricht 125 % Browser-Zoom (auf dem Handy unverändert) */
+@media (min-width:700px){.wrap,#sheet,.toast{zoom:1.25}}
 </style>
 </head>
 <body>
