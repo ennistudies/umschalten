@@ -475,6 +475,7 @@ h1{font:800 1.9rem/1.1 var(--display);letter-spacing:.01em;text-transform:none}
 .pair .meta{display:inline-flex;align-items:center;gap:8px}
 .pair .meta .pill{background:none;border:0;color:inherit;padding:0;margin:0;text-transform:none;letter-spacing:0;font-size:inherit;font-weight:inherit}
 .ptsv{font:800 .9rem var(--body);color:var(--new);background:var(--new-soft);border:1px solid color-mix(in srgb,var(--new) 45%,transparent);padding:3px 10px;border-radius:999px;font-variant-numeric:tabular-nums}
+.tipact{margin-top:8px;align-self:flex-start;display:inline-block;border:0;background:var(--btn);color:#fff;box-shadow:var(--btn-glow);font:600 .82rem var(--body);padding:6px 14px;border-radius:999px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -623,20 +624,20 @@ function recommendations(){
   const out=[]; const ws=monday(today); const idx=diff(today,ws); const daysLeft=7-idx; const y=add(today,-1);
   const dp=cfg.pairs.find(isDia);
   if(dp&&dueOn(dp,today)&&val(today,dp.id)!==2) out.push({k:"dia",t:"Fokus heute: "+dp.neu+".",s:(val(y,dp.id)===0&&dp.mini?"Gestern hat es nicht geklappt. Heute reicht die Mini-Version: "+dp.mini:dp.plan?"Dein Plan: "+dp.plan:"Doppelte Punkte, wenn du es schaffst.")});
-  cfg.care.forEach(c=>{const st=careStatus(c,today); if(st.cls==="over") out.push({k:"due",t:c.name+" ist "+st.txt+".",s:"Jetzt in 2 Minuten erledigen oder einen festen Termin eintragen."});});
   cfg.pairs.forEach(p=>{
-    if(!p.freq && val(y,p.id)===0) out.push({k:"warn",t:"Gestern hat „"+p.old+"“ gewonnen. Heute nicht zweimal hintereinander.",s:"Minimalversion reicht: "+p.mini});
+    if(!p.freq && !p.every && val(y,p.id)===0) out.push({k:"warn",t:"Gestern hat „"+p.old+"“ gewonnen. Heute nicht zweimal hintereinander.",s:p.mini?"Minimalversion reicht: "+p.mini:p.plan?"Dein Plan: "+p.plan:"Ein verpasster Tag ist normal. Zwei in Folge vermeiden."});
+    if(p.every && val(today,p.id)!==2){ const ii=intervalInfo(p,today); if(ii.due&&ii.last&&ii.left<0) out.push({k:"warn",t:p.neu+": seit "+(-ii.left)+(ii.left===-1?" Tag":" Tagen")+" überfällig.",s:p.tip?"Das macht es dir einfacher: "+p.tip:p.mini?"Mini-Version: "+p.mini:p.plan?"Dein Plan: "+p.plan:"Heute erledigen, dann beginnt der Abstand neu."}); }
     if(p.freq){ const r=pairWeek(p,ws,idx); const done=r.count; const doneToday=val(today,p.id)===2; const rem=Math.ceil(p.freq-done);
       if(rem>0){ const avail=daysLeft-(doneToday?1:0);
-        if(rem>=avail) out.push({k:"warn",t:p.neu+": noch "+rem+"× diese Woche, nur noch "+Math.max(avail,0)+" Tag(e). Heute ist der Tag.",s:p.tip});
-        else if(!doneToday && val(y,p.id)!==2 && rem>=Math.ceil(avail/2)) out.push({k:"",t:p.neu+": "+done+" von "+p.freq+" geschafft. Plane die nächste Einheit für heute oder morgen.",s:"Wenn-Dann: "+p.plan}); }
+        if(rem>=avail) out.push({k:"warn",t:p.neu+": noch "+rem+"× diese Woche, nur noch "+Math.max(avail,0)+(Math.max(avail,0)===1?" Tag":" Tage")+". Heute ist der Tag.",s:p.tip?"Das macht es dir einfacher: "+p.tip:p.plan?"Dein Plan: "+p.plan:""});
+        else if(!doneToday && val(y,p.id)!==2 && rem>=Math.ceil(avail/2)) out.push({k:"",t:p.neu+": "+done+" von "+p.freq+" geschafft. Plane die nächste Einheit für heute oder morgen.",s:p.plan?"Wenn-Dann: "+p.plan:""}); }
     }
   });
+  const missing=cfg.pairs.filter(p=>isDue(p,y)&&val(y,p.id)===null).length;
+  if(missing && Object.keys(days).length) out.push({k:"",t:"Gestern "+(missing===1?"fehlt noch 1 Eintrag.":"fehlen noch "+missing+" Einträge."),s:"Erfassen allein wirkt schon.",act:{t:"Zu gestern",fn:()=>{ cur=y; tab="heute"; showTips=false; render(); scrollTo({top:0,behavior:RM?"auto":"smooth"}); }}});
   // schwächstes Paar der Woche
-  let weak=null; cfg.pairs.forEach(p=>{ if(p.freq) return; const r=pairWeek(p,ws,idx); if(r.logged>=3){const pct=r.got/r.max; if(pct<0.5&&(!weak||pct<weak.pct)) weak={p,pct};}});
-  if(weak) out.push({k:"",t:"Baustelle der Woche: "+weak.p.neu+" ("+Math.round(weak.pct*100)+" %).",s:"Umgebung ändern hilft mehr als Willenskraft: "+weak.p.tip});
-  const missing=cfg.pairs.filter(p=>val(y,p.id)===null).length;
-  if(missing && Object.keys(days).length) out.push({k:"",t:"Gestern fehlen noch "+missing+" Einträge.",s:"Mit ‹ oben zurückblättern und nachtragen. Erfassen allein wirkt schon."});
+  let weak=null; cfg.pairs.forEach(p=>{ if(p.freq||p.every) return; const r=pairWeek(p,ws,idx); if(r.logged>=3){const pct=r.got/r.max; if(pct<0.5&&(!weak||pct<weak.pct)) weak={p,pct};}});
+  if(weak) out.push({k:"",t:"Baustelle der Woche: "+weak.p.neu+" ("+Math.round(weak.pct*100)+" %).",s:weak.p.tip?"Umgebung ändern hilft mehr als Willenskraft: "+weak.p.tip:"Umgebung ändern hilft mehr als Willenskraft. Trag im Plan ein, was es dir leichter macht."});
   const a=weekPts(ws,idx), b=weekPts(add(ws,-7),6);
   if(!out.length){
     if(a.m && a.pairsT/a.m>=0.8 && b.m && b.pairsT/b.m>=0.8) out.push({k:"",t:"Zwei starke Wochen in Folge. Jetzt trägt die Routine.",s:"Wenn du willst, nimm im Plan-Tab eine neue Gewohnheit dazu. Immer nur eine auf einmal."});
@@ -1218,7 +1219,7 @@ function render(){
   const unseen=keys.filter(k=>!seen.includes(k)).length;
   badge.hidden=!unseen||showTips; badge.textContent=String(unseen); tb.setAttribute("aria-expanded",String(showTips));
   const panel=showTips?h("div",{class:"tipspanel",id:"tipspanel"},h("div",{class:"tph"},h("span",null,"Hinweise"),h("button",{"aria-label":"Hinweise schließen",onclick:()=>{showTips=false; render();}},"×")),
-    recs.length?h("div",{class:"tips"},recs.map(r=>h("div",{class:"tip "+r.k},r.t,h("small",null,r.s)))):h("p",{class:"note",style:"margin:0"},"Gerade keine Hinweise. Weiter so.")):null;
+    recs.length?h("div",{class:"tips"},recs.map(r=>h("div",{class:"tip "+r.k},r.t,r.s?h("small",null,r.s):null,r.act?h("button",{class:"tipact",onclick:r.act.fn},r.act.t+" →"):null))):h("p",{class:"note",style:"margin:0"},"Gerade keine Hinweise. Weiter so.")):null;
   const box=h("div",{style:"display:flex;flex-direction:column;gap:16px"},panel,content);
   viewEl.replaceChildren(box);
   if(!render.did&&tab==="heute"&&!RM){ render.did=true; viewEl.querySelectorAll(".segs i.v2,.segs i.v1").forEach((el,i)=>el.animate&&el.animate([{transform:"scaleX(0)"},{transform:"scaleX(1)"}],{duration:500,delay:150+i*70,easing:"cubic-bezier(.2,.8,.2,1)",fill:"backwards"}));
