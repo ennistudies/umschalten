@@ -499,7 +499,8 @@ h1{font:800 1.9rem/1.1 var(--display);letter-spacing:.01em;text-transform:none}
 .tabs.past .tab.on .tl{overflow:visible;padding-inline:0}
 .tabs.past .tabs button{padding-inline:4px}
 .tabs.past .tab:not(.on) .tl{padding-inline:2px;text-overflow:clip}
-.tabs.past .iconbtn{width:34px}
+.tabs.past .iconbtn{width:31px}
+@media (max-width:420px){.tabs.past button{font-size:.84rem}.tabs.past .tab .nv{width:15px}.tabs.past{padding:4px}}
 </style>
 </head>
 <body>
@@ -1236,7 +1237,7 @@ function render(){
   document.querySelectorAll(".tabs .tab").forEach(t=>{ const k=t.dataset.for, on=k===tab; t.classList.toggle("on",on);
     const tl=t.querySelector(".tl"); tl.setAttribute("aria-selected",String(on));
     const cd=parse(cur);
-    tl.textContent = k==="heute" ? (on&&cur!==today?WD[cd.getDay()]+" "+cd.getDate()+".":"Heute")
+    tl.textContent = k==="heute" ? (on&&cur!==today?WD[cd.getDay()]+" "+cd.getDate()+"."+(cd.getMonth()+1)+".":"Heute")
                    : k==="woche" ? (on&&curWk!==monday(today)?(curWk===add(monday(today),-7)?"Vorwoche":"KW "+kw(curWk)):"Woche") : "Plan";
     tl.title = k==="heute"?label(cur):k==="woche"?wlabel(curWk):"";
     const [pv,nx]=t.querySelectorAll(".nv"); if(!pv) return;
