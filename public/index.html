@@ -501,6 +501,25 @@ h1{font:800 1.9rem/1.1 var(--display);letter-spacing:.01em;text-transform:none}
 .tabs.past .tab:not(.on) .tl{padding-inline:2px;text-overflow:clip}
 .tabs.past .iconbtn{width:31px}
 @media (max-width:420px){.tabs.past button{font-size:.84rem}.tabs.past .tab .nv{width:15px}.tabs.past{padding:4px}}
+.sheet{overflow:hidden;padding:0;gap:0}
+.sheethead{padding:16px 18px 10px;border-bottom:1px solid var(--line)}
+.sheet>.sheetbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px max(18px,env(safe-area-inset-right,0px)) 18px max(18px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:16px;scrollbar-width:thin;scrollbar-color:var(--raise) transparent}
+.sheetbody>*{flex-shrink:0}
+.sheetbody::-webkit-scrollbar{width:8px}
+.sheetbody::-webkit-scrollbar-thumb{background:var(--raise);border-radius:8px;border:2px solid var(--surface)}
+.sheetbody::-webkit-scrollbar-track{background:transparent;margin:6px 0}
+.sheet .sheetfoot{position:static;padding:12px 18px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface)}
+.cardfoot{display:flex;align-items:center;gap:8px}
+.cardfoot .dots{flex:1;min-width:0}
+.minibtn{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 11px;border-radius:11px;border:1px solid var(--line);background:var(--surface2);color:var(--muted);font:600 .8rem var(--body);cursor:pointer;position:relative;flex:none}
+.minibtn:hover{color:var(--fg);border-color:var(--muted)}
+.minibtn[aria-pressed="true"]{background:var(--mid-soft);border-color:var(--gold-line);color:var(--gold-line)}
+:root:not([data-theme="light"]) .minibtn[aria-pressed="true"]{color:var(--gold)}
+.minibtn.nudge::after{content:"";position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--surface)}
+.pair .hint.mini{color:var(--fg);background:var(--mid-soft);border-left:3px solid var(--gold-line);border-radius:4px 12px 12px 4px;margin-top:-4px}
+.pair .hint.mini b{color:var(--gold-line)}
+:root:not([data-theme="light"]) .pair .hint.mini b{color:var(--gold)}
+@media (prefers-reduced-motion:no-preference){.pair .hint.mini{animation:up .2s ease-out}}
 </style>
 </head>
 <body>
@@ -698,14 +717,13 @@ function uid(){ return "p"+Math.random().toString(36).slice(2,8); }
 // ---------- Views ----------
 function hintFor(p,v){
   if(v===2) return null; // erledigt: nichts lenkt ab
-  const yAlt=val(add(cur,-1),p.id)===0;
   const out=[];
-  if((v===0||v===1||yAlt) && p.mini) out.push(h("div",{class:"hint mini"},h("b",null,"Mini-Version: "),p.mini));
-  else if(p.plan) out.push(h("div",{class:"hint"},h("b",null,"Dein Plan: "),p.plan));
+  if(p.plan) out.push(h("div",{class:"hint"},h("b",null,"Dein Plan: "),p.plan));
   if(p.tip) out.push(h("div",{class:"hint easy"},h("b",null,"Das macht es mir einfacher: "),p.tip));
+  if(p.mini&&miniOpen.has(p.id)) out.push(h("div",{class:"hint mini"},h("b",null,"Mini-Version: "),p.mini));
   return out.length?out:null;
 }
-const optOpen=new Set();
+const optOpen=new Set(), miniOpen=new Set();
 // Wochen-Bubbles: vergangene Tage antippen, um nachzutragen
 let dotPick=null;
 function dotsFor(p,ws){
@@ -758,13 +776,16 @@ function viewHeute(){
             svgEl('<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'))));
       return h("div",{class:"pair"+(dia?" dia":"")+(v===2?" done":"")+(ws2&&ws2!=="dran"&&v!==2&&v!==1?" optional":""),"data-pid":p.id,style:"--c:"+catColor(p.cat)},
         dia?h("div",{class:"diahead"},gem(18),h("b",null,"Diamant-Gewohnheit"),h("span",null,"doppelte Punkte")):null,
-        h("div",{class:"head"},chip(p.cat),h("span",{class:"meta"},meta),
-          h("button",{class:"edit","aria-label":"„"+p.neu+"“ bearbeiten",title:"Bearbeiten",onclick:()=>openEditor(p)},pencil())),
+        h("div",{class:"head"},chip(p.cat),h("span",{class:"meta"},meta)),
         swap(p),
         dia&&p.why?h("div",{class:"why"},"„"+p.why+"“"):null,
         hintFor(p,v),
         h("div",{class:"scale",role:"group","aria-label":p.neu},VAL.map(o=>h("button",{"data-v":o.v,"aria-pressed":String(v===o.v),onclick:()=>setVal(cur,p.id,o.v)},o.t))),
-        dotsFor(p,ws),
+        h("div",{class:"cardfoot"},dotsFor(p,ws),
+          p.mini?h("button",{class:"minibtn"+(val(add(cur,-1),p.id)===0&&!miniOpen.has(p.id)?" nudge":""),"aria-pressed":String(miniOpen.has(p.id)),title:"Mini-Version für schwache Tage",
+            onclick:()=>{ miniOpen.has(p.id)?miniOpen.delete(p.id):miniOpen.add(p.id); render(); }},
+            svgEl('<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 19h4v-4h4v-4h4V7h2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'),"Mini"):null,
+          h("button",{class:"edit","aria-label":"„"+p.neu+"“ bearbeiten",title:"Bearbeiten",onclick:()=>openEditor(p)},pencil())),
         dotPick&&dotPick.pid===p.id?pickRow(p,dotPick.date):null
       );
     };
@@ -1174,6 +1195,7 @@ function renderEditor(){
     h("div",{class:"sheet"+(ed.fresh?" in":""),role:"dialog","aria-modal":"true","aria-label":ed.orig?"Gewohnheit bearbeiten":"Neue Gewohnheit",style:"--c:"+col},
       h("div",{class:"sheethead"},h("h2",null,ed.orig?"Gewohnheit bearbeiten":"Neue Gewohnheit"),
         h("button",{class:"x","aria-label":"Schließen",onclick:requestClose},"×")),
+      h("div",{class:"sheetbody"},
       h("div",{class:"sec"},h("div",{class:"lbl"},"Bereich"),
         h("div",{class:"chips"},allCats().map(([c,cc])=>h("button",{class:"chipbtn","aria-pressed":String(d.cat===c),style:"--c:"+cc,onclick:()=>{d.cat=c; renderEditor();}},c)))),
       h("div",{class:"edswap"},
@@ -1197,8 +1219,9 @@ function renderEditor(){
       h("div",{class:"sec plan"},h("div",{class:"lbl"},"Wenn-Dann-Plan ",h("span",null,"erscheint als Erinnerung im Heute-Tab")),
         h("div",{class:"wd"},h("b",null,"Wenn"),ta("ed-wenn","ich nach dem Essen Lust auf Süßes bekomme","wenn")),
         h("div",{class:"wd"},h("b",null,"dann"),ta("ed-dann","trinke ich einen Tee","dann"))),
-      h("div",{class:"sec mini"},h("label",{class:"lbl",for:"ed-mini"},"Mini-Version ",h("span",null,"für schwache Tage")),ta("ed-mini","z. B. nur 5 Minuten","mini")),
+      h("div",{class:"sec mini"},h("label",{class:"lbl",for:"ed-mini"},"Mini-Version ",h("span",null,"für schwache Tage, über den Mini-Knopf auf der Karte")),ta("ed-mini","z. B. nur 5 Minuten","mini")),
       h("div",{class:"sec"},h("label",{class:"lbl",for:"ed-tip"},"Das macht es mir einfacher ",h("span",null,"steht auf der Karte unter deinem Plan")),ta("ed-tip","z. B. Snacks gar nicht erst kaufen","tip")),
+      ),
       ed.ask
       ? h("div",{class:"sheetfoot ask",role:"alert"},
           h("span",{class:"askmsg"},"Du hast Änderungen gemacht."),
@@ -1208,10 +1231,10 @@ function renderEditor(){
         h("div",{class:"row"},h("button",{class:"btn",onclick:requestClose},"Schließen"),h("button",{class:"btn primary",onclick:saveEditor},"Speichern")))
     ));
   // Fokus und Scroll erhalten, wenn neu gerendert wird
-  const act=document.activeElement&&document.activeElement.id; const sc=sheetHost.querySelector(".sheet"); const top=sc?sc.scrollTop:0;
+  const act=document.activeElement&&document.activeElement.id; const sc=sheetHost.querySelector(".sheetbody"); const top=sc?sc.scrollTop:0;
   sheetHost.replaceChildren(el); ed.fresh=false;
   el.querySelectorAll("textarea").forEach(grow);
-  const ns=el.querySelector(".sheet"); ns.scrollTop=top; if(act){const a=document.getElementById(act); a&&a.focus();}
+  const ns=el.querySelector(".sheetbody"); ns.scrollTop=top; if(act){const a=document.getElementById(act); a&&a.focus();}
 }
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&ed) requestClose(); });
 
