@@ -476,6 +476,29 @@ h1{font:800 1.9rem/1.1 var(--display);letter-spacing:.01em;text-transform:none}
 .pair .meta .pill{background:none;border:0;color:inherit;padding:0;margin:0;text-transform:none;letter-spacing:0;font-size:inherit;font-weight:inherit}
 .ptsv{font:800 .9rem var(--body);color:var(--new);background:var(--new-soft);border:1px solid color-mix(in srgb,var(--new) 45%,transparent);padding:3px 10px;border-radius:999px;font-variant-numeric:tabular-nums}
 .tipact{margin-top:8px;align-self:flex-start;display:inline-block;border:0;background:var(--btn);color:#fff;box-shadow:var(--btn-glow);font:600 .82rem var(--body);padding:6px 14px;border-radius:999px;cursor:pointer}
+.todaybtn{flex:none;border:1px solid var(--gold-line)!important;background:var(--gold)!important;color:var(--gold-ink)!important;font:700 .78rem var(--body)!important;padding:0 10px!important;border-radius:999px!important;align-self:center;height:28px}
+.optsec{margin-top:10px;border:1.5px dashed var(--line);border-radius:22px;padding:12px 10px 10px;display:flex;flex-direction:column;gap:10px;background:color-mix(in srgb,var(--bg) 60%,transparent)}
+.opthead{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:0 4px}
+.opthead b{font:700 .95rem var(--display);color:var(--muted)}
+.opthead small{flex-basis:100%;font-size:.78rem;color:var(--muted)}
+.optbadge{font:700 .66rem var(--body);text-transform:uppercase;letter-spacing:.1em;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+.optsec .pair{opacity:.72;box-shadow:none;background:var(--surface2);transition:opacity .2s}
+.optsec .pair:hover,.optsec .pair:focus-within{opacity:1}
+.optsec .pair.mini{opacity:.6}
+.pair.optrow{padding:0;gap:0}
+.optrow .on{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.optrow .on b{font-weight:600;font-size:.86rem;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.optrow .on small{font-size:.74rem;color:var(--muted)}
+.bonusbtn{flex:none;border:1px dashed var(--gold-line);background:transparent;color:var(--gold-line);font:700 .8rem var(--body);border-radius:999px;padding:5px 12px;cursor:pointer}
+:root:not([data-theme="light"]) .bonusbtn{color:var(--gold);border-color:color-mix(in srgb,var(--gold) 60%,transparent)}
+.bonusbtn:hover{background:var(--mid-soft)}
+.tabs.past{gap:3px}
+.tabs.past .tab .nv{width:18px}
+.tabs.past .tab.on{flex:0 0 auto}
+.tabs.past .tab.on .tl{overflow:visible;padding-inline:0}
+.tabs.past .tabs button{padding-inline:4px}
+.tabs.past .tab:not(.on) .tl{padding-inline:2px;text-overflow:clip}
+.tabs.past .iconbtn{width:34px}
 </style>
 </head>
 <body>
@@ -489,6 +512,7 @@ h1{font:800 1.9rem/1.1 var(--display);letter-spacing:.01em;text-transform:none}
   </div>
   <div class="tabs" role="tablist">
     <div class="tab" data-for="heute"><button class="nv" data-dir="-1" aria-label="Vorheriger Tag">‹</button><button class="tl" role="tab" data-tab="heute" aria-selected="true">Heute</button><button class="nv" data-dir="1" aria-label="Nächster Tag">›</button></div>
+    <button id="todaybtn" class="todaybtn" hidden aria-label="Zu heute springen">Heute</button>
     <div class="tab" data-for="woche"><button class="nv" data-dir="-1" aria-label="Vorherige Woche">‹</button><button class="tl" role="tab" data-tab="woche" aria-selected="false">Woche</button><button class="nv" data-dir="1" aria-label="Nächste Woche">›</button></div>
     <div class="tab" data-for="plan"><button class="tl" role="tab" data-tab="plan" aria-selected="false">Plan</button></div>
     <button id="tipsbtn" class="iconbtn tipsbtn" aria-label="Hinweise anzeigen" aria-expanded="false" title="Hinweise"><span class="bang">!</span><span class="tipbadge" hidden></span></button>
@@ -679,6 +703,7 @@ function hintFor(p,v){
   if(p.tip) out.push(h("div",{class:"hint easy"},h("b",null,"Das macht es mir einfacher: "),p.tip));
   return out.length?out:null;
 }
+const optOpen=new Set();
 // Wochen-Bubbles: vergangene Tage antippen, um nachzutragen
 let dotPick=null;
 function dotsFor(p,ws){
@@ -715,6 +740,13 @@ function viewHeute(){
         meta=["alle "+p.every+" T."+(ii.last?" · zuletzt vor "+ii.since+" T.":"")+" ",h("span",{class:"pill "+k},k==="erledigt"?"erledigt":ii.due?(ii.left<0?(-ii.left)+" T. überfällig":"fällig"):"in "+ii.left+" T.")]; }
       else { const s=streak(p); meta=s.n?s.n+" "+s.unit+" am Stück":"täglich"; }
       { const n=runN(p,cur,2), x=smult(n); meta=[].concat(meta,h("span",{class:"ptsv",title:"„Geschafft“ bringt heute "+ptsFor(p,cur,2)+" Punkte"+(x>1?" (Serie "+n+" Tage, "+fmtX(x)+")":"")},ptsFor(p,cur,2)+" Pkt")); }
+      if(v===null&&!isDue(p,cur)&&!optOpen.has(p.id)){
+        const st=p.freq?(weekStatus(p,cur)==="erreicht"?"Wochenziel erreicht ✓":(pairWeek(p,ws,idx).count||0)+"/"+p.freq+" diese Woche"):p.every?"nächster Termin in "+intervalInfo(p,cur).left+" T.":"";
+        return h("div",{class:"pair optrow"+(dia?" dia":""),"data-pid":p.id,style:"--c:"+catColor(p.cat)},
+          h("div",{class:"minirow"},
+            h("span",{class:"on"},h("b",null,p.neu),h("small",null,st)),
+            h("button",{class:"bonusbtn","data-v":"2",title:"Freiwillig erledigt: "+ptsFor(p,cur,2)+" Bonuspunkte",onclick:()=>setVal(cur,p.id,2)},"+"+ptsFor(p,cur,2)),
+            h("button",{class:"mr","aria-label":"„"+p.neu+"“ aufklappen",title:"Aufklappen",onclick:()=>{ optOpen.add(p.id); flip(render); }},"⌄"))); }
       if(v!==null&&!expanded.has(p.id)&&!justDone.has(p.id)) return h("div",{class:"pair mini"+(v===2?" done":"")+(dia?" dia":""),"data-pid":p.id,style:"--c:"+catColor(p.cat)},
         h("div",{class:"minirow"},
           h("span",{class:"ms",title:"Statt: "+p.old},p.old||"–"),
@@ -741,8 +773,9 @@ function viewHeute(){
   const due=all.filter(p=>isDue(p,cur)), opt=all.filter(p=>!isDue(p,cur));
   if(due.length) frag.push(h("h3",{class:"sechead"},cur===today?"Heute fällig ":"Fällig ",h("span",null,"("+due.length+")")));
   frag.push(h("div",{class:"list"},due.map(card)));
-  if(opt.length){ frag.push(h("h3",{class:"sechead"},"Extrameile ",h("span",null,"("+opt.length+") · optional, zählt als Bonus")));
-    frag.push(h("div",{class:"list"},opt.map(card))); }
+  if(opt.length){ frag.push(h("div",{class:"optsec"},
+      h("div",{class:"opthead"},h("span",{class:"optbadge"},"Optional"),h("b",null,"Extrameile"),h("small",null,"Nichts davon ist heute nötig. Wer mag, holt Bonuspunkte.")),
+      h("div",{class:"list"},opt.map(card)))); }
   frag.push(h("button",{class:"addbig",onclick:()=>openEditor(null)},"+ Neue Gewohnheit"));
   return frag;
 }
@@ -1060,7 +1093,7 @@ function celebrate(pid,v,before){ if(tab!=="heute") return;
   const after=progressState(); const L=lvl(); const strong=L>=3;
   const num=document.getElementById("dnum"); const box=document.getElementById("dcnt");
   if(v===null||v===0||!L||RM){ pendingFx=false; fillBar(after.total); countUp(num,before.total,after.total); return; }
-  const btn=card&&card.querySelector('.scale button[data-v="'+v+'"]');
+  const btn=card&&card.querySelector('.scale button[data-v="'+v+'"],.optrow [data-v="'+v+'"]');
   // Zielzustand zurückhalten, bis die Punkte unten ankommen
   if(num) num.firstChild.textContent=String(before.total);
   if(box) box.classList.remove("full");
@@ -1202,12 +1235,13 @@ function render(){
   document.querySelectorAll(".tabs .tab").forEach(t=>{ const k=t.dataset.for, on=k===tab; t.classList.toggle("on",on);
     const tl=t.querySelector(".tl"); tl.setAttribute("aria-selected",String(on));
     const cd=parse(cur);
-    tl.textContent = k==="heute" ? (on&&cur!==today?WD[cd.getDay()]+" "+cd.getDate()+"."+(cd.getMonth()+1)+".":"Heute")
+    tl.textContent = k==="heute" ? (on&&cur!==today?WD[cd.getDay()]+" "+cd.getDate()+".":"Heute")
                    : k==="woche" ? (on&&curWk!==monday(today)?(curWk===add(monday(today),-7)?"Vorwoche":"KW "+kw(curWk)):"Woche") : "Plan";
     tl.title = k==="heute"?label(cur):k==="woche"?wlabel(curWk):"";
     const [pv,nx]=t.querySelectorAll(".nv"); if(!pv) return;
     if(k==="woche"){ nx.disabled=curWk>=monday(today); pv.disabled=diff(monday(today),curWk)>=7*52; }
     else { nx.disabled=cur>=today; pv.disabled=diff(today,cur)>=60; } });
+  const past=tab==="heute"&&cur!==today; document.getElementById("todaybtn").hidden=!past; document.querySelector(".tabs").classList.toggle("past",past);
   const open=[...viewEl.querySelectorAll("details")].map(d=>d.open);
   const content = tab==="heute"?viewHeute():tab==="woche"?viewWoche():viewPlan();
   const recs=recommendations().filter(r=>!/^Fokus heute/.test(r.t));
@@ -1228,7 +1262,8 @@ function render(){
   render.lastTab=tab;
   if(tab==="plan") viewEl.querySelectorAll("details").forEach((d,i)=>{ if(open[i]) d.open=true; });
 }
-document.querySelectorAll(".tabs button[data-tab]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.tab; render();}));
+document.querySelectorAll(".tabs button[data-tab]").forEach(b=>b.addEventListener("click",()=>{ if(b.dataset.tab==="heute") cur=today; tab=b.dataset.tab; render();}));
+document.getElementById("todaybtn").addEventListener("click",()=>{ cur=today; tab="heute"; render(); });
 document.querySelectorAll(".tabs .nv").forEach(b=>b.addEventListener("click",()=>{ const dir=Number(b.dataset.dir);
   if(tab==="woche"){ if(dir<0||curWk<monday(today)) curWk=add(curWk,7*dir); } else if(dir<0||cur<today) cur=add(cur,dir); render(); }));
 render();
