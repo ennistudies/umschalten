@@ -522,6 +522,28 @@ h1{font:800 1.9rem/1.1 var(--display);letter-spacing:.01em;text-transform:none}
 @media (prefers-reduced-motion:no-preference){.pair .hint.mini{animation:up .2s ease-out}}
 /* Standardgröße am Bildschirm: entspricht 125 % Browser-Zoom (auf dem Handy unverändert) */
 @media (min-width:700px){.wrap,#sheet,.toast{zoom:1.25}}
+.hero.goal{border-color:#4fbf87;background:linear-gradient(160deg,#1f3a31,#18292a);box-shadow:var(--shadow),0 0 30px rgba(79,191,135,.28)}
+:root[data-theme="light"] .hero.goal{background:linear-gradient(160deg,#e6f6ee,#f4fbf7);border-color:#3a9e6c}
+.hero.goal .hlabel{color:#6fd3a0}
+:root[data-theme="light"] .hero.goal .hlabel{color:#2f8a5c}
+.hero.goal .pbar .tick.on:not(.xm){background:linear-gradient(180deg,#8be0b4,#45b37d);box-shadow:0 0 8px rgba(79,191,135,.45)}
+.hero.goal .cnt{background:rgba(79,191,135,.18)}
+.hero.goal .cnt b{color:#6fd3a0!important}
+:root[data-theme="light"] .hero.goal .cnt b{color:#2f8a5c!important}
+.secbtn{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;cursor:pointer;padding:6px 4px;border-radius:10px;font:700 1.05rem var(--display);color:var(--fg)}
+.secbtn:hover{background:var(--surface2)}
+.secbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.allok{font-style:normal;font:600 .8rem var(--body);color:#6fd3a0;margin-left:2px}
+:root[data-theme="light"] .allok{color:#2f8a5c}
+.chev{margin-left:auto;display:inline-block;font-size:1.3rem;line-height:1;color:var(--muted);transform:rotate(0deg);transition:transform .2s}
+.chev.open{transform:rotate(90deg)}
+.xtrabtn{all:unset;box-sizing:border-box;margin-top:6px;display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px;row-gap:3px;padding:12px 16px;border:1.5px dashed var(--line);border-radius:18px;cursor:pointer;color:var(--muted);font-size:.9rem}
+.xtrabtn b{color:var(--fg)}
+.xtrabtn small{grid-column:1;font-size:.78rem;line-height:1.35}
+.xtrabtn .chev{grid-row:1 / span 2;grid-column:2}
+.xtrabtn:hover{border-color:var(--gold-line);background:var(--surface2)}
+.xtrabtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.optclose{margin-left:auto;border:0;background:none;color:var(--muted);font:600 .78rem var(--body);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -725,7 +747,9 @@ function hintFor(p,v){
   if(p.mini&&miniOpen.has(p.id)) out.push(h("div",{class:"hint mini"},h("b",null,"Mini-Version: "),p.mini));
   return out.length?out:null;
 }
-const optOpen=new Set(), miniOpen=new Set();
+const optOpen=new Set(), miniOpen=new Set(), dueOpen=new Set(), xtraOpen=new Set();
+// Alle fälligen Gewohnheiten des Tages haben einen Eintrag (und keine Animation läuft mehr)
+function allRated(){ const ps=sortedPairs().filter(p=>isDue(p,cur)); return ps.length>0&&ps.every(p=>val(cur,p.id)!==null)&&![...justDone].some(id=>ps.some(p=>p.id===id)); }
 // Wochen-Bubbles: vergangene Tage antippen, um nachzutragen
 let dotPick=null;
 function dotsFor(p,ws){
@@ -796,10 +820,22 @@ function viewHeute(){
   const pts=p=>closed(p)?ptsFor(p,cur,val(cur,p.id))+(val(cur,p.id)||0)*1000:1e9; // Erledigte nach Stufe, dann Punkten
   const all=sortedPairs().filter(p=>!hiddenOn(p,cur)).map((p,i)=>({p,i})).sort((a,b)=>closed(a.p)-closed(b.p)||pts(b.p)-pts(a.p)||a.i-b.i).map(x=>x.p);
   const due=all.filter(p=>isDue(p,cur)), opt=all.filter(p=>!isDue(p,cur));
-  if(due.length) frag.push(h("h3",{class:"sechead"},cur===today?"Heute fällig ":"Fällig ",h("span",null,"("+due.length+")")));
-  frag.push(h("div",{class:"list"},due.map(card)));
-  if(opt.length){ frag.push(h("div",{class:"optsec"},
-      h("div",{class:"opthead"},h("span",{class:"optbadge"},"Optional"),h("b",null,"Extrameile"),h("small",null,"Nichts davon ist heute nötig. Wer mag, holt Bonuspunkte.")),
+  // Alles Fällige bewertet: Liste einklappen, Extras hinter einen Knopf legen
+  const rated=allRated(), dueShut=rated&&!dueOpen.has(cur), optShut=rated&&!xtraOpen.has(cur);
+  const chev=open=>h("span",{class:"chev"+(open?" open":""),"aria-hidden":"true"},"›");
+  if(due.length){
+    const lbl=[cur===today?"Heute fällig ":"Fällig ",h("span",null,"("+due.length+")"),rated?h("em",{class:"allok"},"✓ alles bewertet"):null];
+    frag.push(rated?h("button",{class:"sechead secbtn","aria-expanded":String(!dueShut),onclick:()=>{ dueShut?dueOpen.add(cur):dueOpen.delete(cur); flip(render); }},lbl,chev(!dueShut)):h("h3",{class:"sechead"},lbl));
+    if(!dueShut) frag.push(h("div",{class:"list"},due.map(card)));
+  }
+  if(opt.length){
+    if(optShut) frag.push(h("button",{class:"xtrabtn",onclick:()=>{ xtraOpen.add(cur); flip(render); }},
+      h("span",null,h("b",null,"Noch Kapazität? "),opt.length===1?"1 freiwilliges Extra":opt.length+" freiwillige Extras"),
+      h("small",null,"Das Pflichtprogramm ist bewertet. Extras nur, wenn es sich leicht anfühlt – Erholung gehört zur Gewohnheitsbildung."),chev(false)));
+    else frag.push(h("div",{class:"optsec"},
+      h("div",{class:"opthead"},h("span",{class:"optbadge"},"Optional"),h("b",null,"Extrameile"),
+        rated?h("button",{class:"optclose","aria-label":"Extras ausblenden",onclick:()=>{ xtraOpen.delete(cur); flip(render); }},"ausblenden"):null,
+        h("small",null,"Nichts davon ist heute nötig. Wer mag, holt Bonuspunkte.")),
       h("div",{class:"list"},opt.map(card)))); }
   frag.push(h("button",{class:"addbig",onclick:()=>openEditor(null)},"+ Neue Gewohnheit"));
   return frag;
@@ -849,7 +885,7 @@ function hero(a,delta){
     :(done>=1?"Guter Anfang! ":"")+"Noch "+(st.max-st.total)+" Punkte bis zum Tagesziel.";
   const dd=parse(cur), label=(cur===today?"Heute":cur===add(today,-1)?"Gestern":WD[dd.getDay()])+" · "+["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"][dd.getDay()]+", "+dd.getDate()+"."+(dd.getMonth()+1)+".";
   const sk=fullStreak();
-  return h("section",{class:"hero"+(st.full?" full":"")},
+  return h("section",{class:"hero"+(st.full?" full":"")+(allRated()&&st.total>=st.max?" goal":"")},
     h("div",{class:"hlabel"},h("span",null,label),dayCounter()),
     h("p",{class:"hmsg"},msg),
     pbar(st),
