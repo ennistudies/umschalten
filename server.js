@@ -52,12 +52,12 @@ function setSession(res) {
 }
 
 const loginPage = (err) => `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Umschalten · Anmelden</title><meta name="theme-color" content="#0e1215"><link rel="icon" href="/icon.svg" type="image/svg+xml">
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0e1215;color:#e9e5dc;font:15px/1.45 system-ui,sans-serif;padding:16px;box-sizing:border-box}
-form{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px}h1{font:700 1.8rem system-ui;letter-spacing:.14em;text-transform:uppercase;margin:0 0 8px}
-input{font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid #262e34;background:#161b1f;color:#e9e5dc}input:focus{outline:2px solid #d8a948}
-button{font:600 1rem system-ui;padding:12px;border-radius:12px;border:0;background:#d8a948;color:#16130b;cursor:pointer}p{margin:0;color:#c4806c}</style></head>
-<body><form method="post" action="/login"><h1>Umschalten</h1><label for="pw" style="color:#8b949a">Passwort</label>
+<title>Umschalten · Anmelden</title><meta name="theme-color" content="#161b23"><link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#161b23;color:#eef2f8;font:15px/1.45 system-ui,sans-serif;padding:16px;box-sizing:border-box}
+form{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px}h1{font:800 1.9rem system-ui;margin:0 0 8px;display:flex;align-items:center;gap:12px}h1 img{width:44px;height:44px}
+input{font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid #343e4c;background:#232a35;color:#eef2f8}input:focus{outline:2px solid #8fb3ea}
+button{font:600 1rem system-ui;padding:12px;border-radius:12px;border:0;background:linear-gradient(180deg,#4f73ad,#34528a);color:#fff;cursor:pointer}p{margin:0;color:#e8907c}</style></head>
+<body><form method="post" action="/login"><h1><img src="/icon.svg" alt="">Umschalten</h1><label for="pw" style="color:#9aa5b6">Passwort</label>
 <input id="pw" name="password" type="password" autocomplete="current-password" autofocus required>${err ? "<p>Falsches Passwort.</p>" : ""}<button>Anmelden</button></form></body></html>`;
 
 // ---------- Hilfen ----------

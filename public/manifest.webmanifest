@@ -1,12 +1,12 @@
 {
   "name": "Umschalten",
   "short_name": "Umschalten",
-  "description": "Alte Gewohnheiten gegen neue tauschen. Jeden Tag alles auf 2.",
+  "description": "Alte Gewohnheiten gegen neue tauschen. Punkte, Serien, Extrameile.",
   "lang": "de",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0e1215",
-  "theme_color": "#0e1215",
+  "background_color": "#161b23",
+  "theme_color": "#161b23",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
