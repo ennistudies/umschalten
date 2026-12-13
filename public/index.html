@@ -544,6 +544,10 @@ h1{font:800 1.9rem/1.1 var(--display);letter-spacing:.01em;text-transform:none}
 .xtrabtn:hover{border-color:var(--gold-line);background:var(--surface2)}
 .xtrabtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .optclose{margin-left:auto;border:0;background:none;color:var(--muted);font:600 .78rem var(--body);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.cardfoot .dots{display:flex;gap:0;margin:0 0 0 -4px;overflow:hidden}
+.cardfoot .dots>span,.cardfoot .dots>button{flex:1 1 0;min-width:0;padding:5px 1px}
+.cardfoot .dots i{width:100%;max-width:18px}
+@media (max-width:380px){.minibtn{padding:0 9px}.minibtn .mtx{display:none}}
 </style>
 </head>
 <body>
@@ -811,7 +815,7 @@ function viewHeute(){
         h("div",{class:"cardfoot"},dotsFor(p,ws),
           p.mini?h("button",{class:"minibtn"+(val(add(cur,-1),p.id)===0&&!miniOpen.has(p.id)?" nudge":""),"aria-pressed":String(miniOpen.has(p.id)),title:"Mini-Version für schwache Tage",
             onclick:()=>{ miniOpen.has(p.id)?miniOpen.delete(p.id):miniOpen.add(p.id); render(); }},
-            svgEl('<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 19h4v-4h4v-4h4V7h2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'),"Mini"):null,
+            svgEl('<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 19h4v-4h4v-4h4V7h2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'),h("span",{class:"mtx"},"Mini")):null,
           h("button",{class:"edit","aria-label":"„"+p.neu+"“ bearbeiten",title:"Bearbeiten",onclick:()=>openEditor(p)},pencil())),
         dotPick&&dotPick.pid===p.id?pickRow(p,dotPick.date):null
       );
