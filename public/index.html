@@ -548,6 +548,37 @@ h1{font:800 1.9rem/1.1 var(--display);letter-spacing:.01em;text-transform:none}
 .cardfoot .dots>span,.cardfoot .dots>button{flex:1 1 0;min-width:0;padding:5px 1px}
 .cardfoot .dots i{width:100%;max-width:18px}
 @media (max-width:380px){.minibtn{padding:0 9px}.minibtn .mtx{display:none}}
+/* Schlanke Kachel: Plan oben, Statt→Neu untereinander, kompakte Skala */
+.pair:not(.mini):not(.optrow){padding:12px 14px 10px;gap:9px}
+.pair .head{gap:8px}
+.diachip{display:inline-flex;align-items:center;gap:5px;font-size:.78rem;font-weight:700;color:var(--dia);background:var(--dia-soft);padding:3px 10px;border-radius:999px}
+.diahead{display:none}
+.planline{font-size:.92rem;line-height:1.4;color:var(--fg);padding:0 2px}
+.planline .wenn{color:var(--muted)}
+.planline b{font-weight:700}
+.stack{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:start;background:var(--surface2);border-radius:14px;padding:8px 12px}
+.stack>div{display:contents}
+.stack small{grid-column:1;font-size:.64rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding-top:3px;text-align:right}
+.stack .so small{color:var(--old)} .stack .sn small{color:var(--new)}
+.stack .so span{grid-column:2;color:color-mix(in srgb,var(--old) 85%,var(--fg));font-size:.86rem;line-height:1.35}
+.stack{row-gap:4px}
+.stack .sa{grid-column:1;justify-self:end;display:block;color:var(--new);line-height:0;margin-top:-2px}
+.stack .sn span{grid-column:2;font-weight:700;font-size:1rem;line-height:1.3;color:var(--fg)}
+.stack .sn .gem{vertical-align:-2px;margin-right:5px}
+.pair.dia .stack .sn span{color:var(--fg)}
+.pair .scale{gap:6px}
+.pair .scale button{padding:8px 4px;font-size:.86rem;border-radius:12px;min-height:40px}
+.pair .scale button[data-v="2"]{font-size:.92rem}
+.pair .scale button[data-v="2"][aria-pressed="false"]::before{display:none}
+.togbtn{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 10px;border-radius:11px;border:1px solid var(--line);background:var(--surface2);color:var(--muted);font:600 .8rem var(--body);cursor:pointer;position:relative;flex:none}
+.togbtn:hover{color:var(--fg);border-color:var(--muted)}
+.togbtn[aria-pressed="true"]{background:var(--mid-soft);border-color:var(--gold-line);color:var(--gold-line)}
+:root:not([data-theme="light"]) .togbtn[aria-pressed="true"]{color:var(--gold)}
+.togbtn.nudge::after{content:"";position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--surface)}
+.cardfoot{gap:6px}
+@media (max-width:420px){.togbtn{padding:0 9px}.togbtn .mtx{display:none}}
+.pair .hint.easy{margin-top:0}
+.pair .hint.mini{margin-top:0}
 </style>
 </head>
 <body>
@@ -747,11 +778,20 @@ function uid(){ return "p"+Math.random().toString(36).slice(2,8); }
 function hintFor(p,v){
   if(v===2) return null; // erledigt: nichts lenkt ab
   const out=[];
-  if(p.plan) out.push(h("div",{class:"hint"},h("b",null,"Dein Plan: "),p.plan));
-  if(p.tip) out.push(h("div",{class:"hint easy"},h("b",null,"Das macht es mir einfacher: "),p.tip));
+  if(p.tip&&tipOpen.has(p.id)) out.push(h("div",{class:"hint easy"},h("b",null,"Das macht es mir einfacher: "),p.tip));
   if(p.mini&&miniOpen.has(p.id)) out.push(h("div",{class:"hint mini"},h("b",null,"Mini-Version: "),p.mini));
   return out.length?out:null;
 }
+const tipOpen=new Set();
+// Plan als Kopfzeile: "Wenn …, dann …" mit betontem Dann-Teil
+function planLine(p){ if(!p.plan) return null; const m=PLAN_RE.exec(p.plan);
+  return h("div",{class:"planline"},m?[h("span",{class:"wenn"},"Wenn "+m[1]+", "),h("b",null,"dann "+m[2])]:h("b",null,p.plan)); }
+// Statt → Neu untereinander, verbunden durch einen Pfeil
+function stack(p){ return h("div",{class:"stack"},
+  h("div",{class:"so"},h("small",null,"statt"),h("span",null,p.old||"–")),
+  h("div",{class:"sn"},h("i",{class:"sa","aria-label":"wird zu"},svgEl('<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 3v8a4 4 0 0 0 4 4h10m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>')),h("span",null,dia1(p),p.neu||"–"))); }
+function dia1(p){ return isDia(p)?gem(15):null; }
+function togBtn(cls,on,label,title,icon,fn,nudge){ return h("button",{class:"togbtn "+cls+(nudge&&!on?" nudge":""),"aria-pressed":String(on),title,onclick:fn},svgEl(icon),h("span",{class:"mtx"},label)); }
 const optOpen=new Set(), miniOpen=new Set(), dueOpen=new Set(), xtraOpen=new Set();
 // Alle fälligen Gewohnheiten des Tages haben einen Eintrag (und keine Animation läuft mehr)
 function allRated(){ const ps=sortedPairs().filter(p=>isDue(p,cur)); return ps.length>0&&ps.every(p=>val(cur,p.id)!==null)&&![...justDone].some(id=>ps.some(p=>p.id===id)); }
@@ -806,17 +846,17 @@ function viewHeute(){
           h("button",{class:"mr","aria-label":"„"+p.neu+"“ zurücksetzen",title:"Zurücksetzen",onclick:()=>flip(()=>setVal(cur,p.id,v))},
             svgEl('<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'))));
       return h("div",{class:"pair"+(dia?" dia":"")+(v===2?" done":"")+(ws2&&ws2!=="dran"&&v!==2&&v!==1?" optional":""),"data-pid":p.id,style:"--c:"+catColor(p.cat)},
-        dia?h("div",{class:"diahead"},gem(18),h("b",null,"Diamant-Gewohnheit"),h("span",null,"doppelte Punkte")):null,
-        h("div",{class:"head"},chip(p.cat),h("span",{class:"meta"},meta)),
-        swap(p),
+        h("div",{class:"head"},dia?h("span",{class:"diachip",title:"Diamant-Gewohnheit: doppelte Punkte"},gem(13),"Diamant"):chip(p.cat),h("span",{class:"meta"},meta)),
+        planLine(p),
+        stack(p),
         dia&&p.why?h("div",{class:"why"},"„"+p.why+"“"):null,
         hintFor(p,v),
         h("div",{class:"scale",role:"group","aria-label":p.neu},VAL.map(o=>h("button",{"data-v":o.v,"aria-pressed":String(v===o.v),onclick:()=>setVal(cur,p.id,o.v)},o.t))),
         h("div",{class:"cardfoot"},dotsFor(p,ws),
-          p.mini?h("button",{class:"minibtn"+(val(add(cur,-1),p.id)===0&&!miniOpen.has(p.id)?" nudge":""),"aria-pressed":String(miniOpen.has(p.id)),title:"Mini-Version für schwache Tage",
-            onclick:()=>{ miniOpen.has(p.id)?miniOpen.delete(p.id):miniOpen.add(p.id); render(); }},
-            svgEl('<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 19h4v-4h4v-4h4V7h2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'),h("span",{class:"mtx"},"Mini")):null,
-          h("button",{class:"edit","aria-label":"„"+p.neu+"“ bearbeiten",title:"Bearbeiten",onclick:()=>openEditor(p)},pencil())),
+          p.tip?togBtn("tipbtn",tipOpen.has(p.id),"Leichter","Das macht es mir einfacher",'<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+            ()=>{ tipOpen.has(p.id)?tipOpen.delete(p.id):tipOpen.add(p.id); render(); }):null,
+          p.mini?togBtn("minibtn",miniOpen.has(p.id),"Mini","Mini-Version für schwache Tage",'<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 19h4v-4h4v-4h4V7h2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+            ()=>{ miniOpen.has(p.id)?miniOpen.delete(p.id):miniOpen.add(p.id); render(); },val(add(cur,-1),p.id)===0):null),
         dotPick&&dotPick.pid===p.id?pickRow(p,dotPick.date):null
       );
     };
