@@ -672,12 +672,13 @@ function pairWeek(p,ws,uptoIdx){ // uptoIdx: last weekday index to include (0..6
 function careWeek(ws,uptoIdx){ let n=0; weekDates(ws).slice(0,uptoIdx+1).forEach(d=>cfg.care.forEach(c=>{if(careDone(d,c.id))n++;})); return n*2; }
 function weekPts(ws,uptoIdx){ let g=0,m=0,t=0; cfg.pairs.forEach(p=>{const r=pairWeek(p,ws,uptoIdx); g+=r.got; m+=r.max;}); weekDates(ws).slice(0,uptoIdx+1).forEach(d=>{ if(d<=today) t+=dayPts(d); }); return {t,pairsT:g,m}; }
 function dayPts(date){ let t=0; cfg.pairs.forEach(p=>{ t+=ptsFor(p,date,val(date,p.id)); }); cfg.care.forEach(c=>{if(careDone(date,c.id))t+=BASE[2];}); return t; }
-function streak(p){ let n=0; let d=val(today,p.id)===2?today:add(today,-1);
+// Tagesserie: Geschafft und Teilweise halten sie (wie der Punkte-Multiplikator)
+function streak(p){ let n=0; let d=val(today,p.id)>=1?today:add(today,-1);
   if(p.every) return {n:0,unit:""};
   if(p.freq){ // weeks hitting target
     let ws=monday(today); if(pairWeek(p,ws,6).count<p.freq) ws=add(ws,-7);
     while(pairWeek(p,ws,6).count>=p.freq){n++; ws=add(ws,-7); if(n>200)break;} return {n,unit:n===1?"Woche":"Wochen"}; }
-  while(val(d,p.id)===2){n++; d=add(d,-1); if(n>999)break;} return {n,unit:n===1?"Tag":"Tage"}; }
+  while(val(d,p.id)>=1){n++; d=add(d,-1); if(n>999)break;} return {n,unit:n===1?"Tag":"Tage"}; }
 function lastCare(c,before){ for(let i=0;i<400;i++){ const d=add(before,-i); if(careDone(d,c.id)) return d; } return null; }
 function careStatus(c,date){
   if(careDone(date,c.id)) return {cls:"done",txt:"erledigt"};
@@ -1173,7 +1174,7 @@ function celebrate(pid,v,before){ if(tab!=="heute") return;
       setTimeout(()=>{ burst(document.getElementById("dcnt"),strong?140:48,strong?320:140);
         if(strong){ flash("rgba(143,179,234,.8)",1); shake(12); confetti(260); setTimeout(()=>confetti(160),900); bigMsg("Voller Tag","Alles geschafft."); }
         else toast("Voller Tag. Alles geschafft.",true); },200);
-    } else if(v===2){
+    } else if(v>=1){
       const p=cfg.pairs.find(x=>x.id===pid); const st=p&&!p.freq&&cur===today?streak(p):null;
       if(st&&MILESTONES.includes(st.n)) setTimeout(()=>{ if(strong){ bigMsg(st.n+" Tage",p.neu); confetti(150,isDia(p));} else toast(st.n+" Tage am Stück: "+p.neu,true); },250);
     }
