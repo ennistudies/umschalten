@@ -797,8 +797,9 @@ const optOpen=new Set(), miniOpen=new Set(), dueOpen=new Set(), xtraOpen=new Set
 function allRated(){ const ps=sortedPairs().filter(p=>isDue(p,cur)); return ps.length>0&&ps.every(p=>val(cur,p.id)!==null)&&![...justDone].some(id=>ps.some(p=>p.id===id)); }
 // Wochen-Bubbles: vergangene Tage antippen, um nachzutragen
 let dotPick=null;
+// Die letzten 7 Tage bis einschließlich des angezeigten Tages
 function dotsFor(p,ws){
-  return h("div",{class:"dots"},weekDates(ws).map(d=>{ const x=val(d,p.id), dd=parse(d), lbl=WD[dd.getDay()];
+  return h("div",{class:"dots"},Array.from({length:7},(_,i)=>add(cur,i-6)).map(d=>{ const x=val(d,p.id), dd=parse(d), lbl=WD[dd.getDay()];
     const bar=h("i",{class:(x===null?"":"v"+x)+(d===cur?" today":"")});
     if(d>today||d===cur) return h("span",{"aria-hidden":"true"},bar,lbl);
     const open=!!dotPick&&dotPick.pid===p.id&&dotPick.date===d;
