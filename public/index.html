@@ -579,6 +579,16 @@ h1{font:800 1.9rem/1.1 var(--display);letter-spacing:.01em;text-transform:none}
 @media (max-width:420px){.togbtn{padding:0 9px}.togbtn .mtx{display:none}}
 .pair .hint.easy{margin-top:0}
 .pair .hint.mini{margin-top:0}
+.planitem{position:relative}
+.planitem .planrow{width:100%}
+.planitem .planrow .head .edit{margin-right:40px}
+.pausebtn{position:absolute;top:12px;right:14px;width:32px;height:32px;display:grid;place-items:center;border-radius:11px;border:1px solid var(--line);background:var(--surface2);color:var(--muted);cursor:pointer;padding:0}
+.pausebtn:hover{color:var(--fg);border-color:var(--muted)}
+.pausebtn[aria-pressed="true"]{color:var(--gold-line);border-color:var(--gold-line);background:var(--mid-soft)}
+:root:not([data-theme="light"]) .pausebtn[aria-pressed="true"]{color:var(--gold)}
+.planitem.paused .planrow{opacity:.5;border-style:dashed;box-shadow:none}
+.planitem.paused .planrow .meta{font-weight:700;color:var(--gold-line)}
+:root:not([data-theme="light"]) .planitem.paused .planrow .meta{color:var(--gold)}
 </style>
 </head>
 <body>
@@ -705,7 +715,7 @@ function pairWeek(p,ws,uptoIdx){ // uptoIdx: last weekday index to include (0..6
   return {got:Math.min(c,p.freq)*BASE[2]*m,max:p.freq*BASE[2]*m,logged:c,count:c};
 }
 function careWeek(ws,uptoIdx){ let n=0; weekDates(ws).slice(0,uptoIdx+1).forEach(d=>cfg.care.forEach(c=>{if(careDone(d,c.id))n++;})); return n*2; }
-function weekPts(ws,uptoIdx){ let g=0,m=0,t=0; cfg.pairs.forEach(p=>{const r=pairWeek(p,ws,uptoIdx); g+=r.got; m+=r.max;}); weekDates(ws).slice(0,uptoIdx+1).forEach(d=>{ if(d<=today) t+=dayPts(d); }); return {t,pairsT:g,m}; }
+function weekPts(ws,uptoIdx){ let g=0,m=0,t=0; cfg.pairs.filter(p=>!p.paused).forEach(p=>{const r=pairWeek(p,ws,uptoIdx); g+=r.got; m+=r.max;}); weekDates(ws).slice(0,uptoIdx+1).forEach(d=>{ if(d<=today) t+=dayPts(d); }); return {t,pairsT:g,m}; }
 function dayPts(date){ let t=0; cfg.pairs.forEach(p=>{ t+=ptsFor(p,date,val(date,p.id)); }); cfg.care.forEach(c=>{if(careDone(date,c.id))t+=BASE[2];}); return t; }
 // Tagesserie: Geschafft und Teilweise halten sie (wie der Punkte-Multiplikator)
 function streak(p){ let n=0; let d=val(today,p.id)>=1?today:add(today,-1);
@@ -726,10 +736,11 @@ function careStatus(c,date){
 
 // ---------- Recommendations ----------
 function recommendations(){
+  const act=cfg.pairs.filter(p=>!p.paused);
   const out=[]; const ws=monday(today); const idx=diff(today,ws); const daysLeft=7-idx; const y=add(today,-1);
-  const dp=cfg.pairs.find(isDia);
+  const dp=act.find(isDia);
   if(dp&&dueOn(dp,today)&&val(today,dp.id)!==2) out.push({k:"dia",t:"Fokus heute: "+dp.neu+".",s:(val(y,dp.id)===0&&dp.mini?"Gestern hat es nicht geklappt. Heute reicht die Mini-Version: "+dp.mini:dp.plan?"Dein Plan: "+dp.plan:"Doppelte Punkte, wenn du es schaffst.")});
-  cfg.pairs.forEach(p=>{
+  act.forEach(p=>{
     if(!p.freq && !p.every && val(y,p.id)===0) out.push({k:"warn",t:"Gestern hat „"+p.old+"“ gewonnen. Heute nicht zweimal hintereinander.",s:p.mini?"Minimalversion reicht: "+p.mini:p.plan?"Dein Plan: "+p.plan:"Ein verpasster Tag ist normal. Zwei in Folge vermeiden."});
     if(p.every && val(today,p.id)!==2){ const ii=intervalInfo(p,today); if(ii.due&&ii.last&&ii.left<0) out.push({k:"warn",t:p.neu+": seit "+(-ii.left)+(ii.left===-1?" Tag":" Tagen")+" überfällig.",s:p.tip?"Das macht es dir einfacher: "+p.tip:p.mini?"Mini-Version: "+p.mini:p.plan?"Dein Plan: "+p.plan:"Heute erledigen, dann beginnt der Abstand neu."}); }
     if(p.freq){ const r=pairWeek(p,ws,idx); const done=r.count; const doneToday=val(today,p.id)===2; const rem=Math.ceil(p.freq-done);
@@ -738,10 +749,10 @@ function recommendations(){
         else if(!doneToday && val(y,p.id)!==2 && rem>=Math.ceil(avail/2)) out.push({k:"",t:p.neu+": "+done+" von "+p.freq+" geschafft. Plane die nächste Einheit für heute oder morgen.",s:p.plan?"Wenn-Dann: "+p.plan:""}); }
     }
   });
-  const missing=cfg.pairs.filter(p=>isDue(p,y)&&val(y,p.id)===null).length;
+  const missing=act.filter(p=>isDue(p,y)&&val(y,p.id)===null).length;
   if(missing && Object.keys(days).length) out.push({k:"",t:"Gestern "+(missing===1?"fehlt noch 1 Eintrag.":"fehlen noch "+missing+" Einträge."),s:"Erfassen allein wirkt schon.",act:{t:"Zu gestern",fn:()=>{ cur=y; tab="heute"; showTips=false; render(); scrollTo({top:0,behavior:RM?"auto":"smooth"}); }}});
   // schwächstes Paar der Woche
-  let weak=null; cfg.pairs.forEach(p=>{ if(p.freq||p.every) return; const r=pairWeek(p,ws,idx); if(r.logged>=3){const pct=r.got/r.max; if(pct<0.5&&(!weak||pct<weak.pct)) weak={p,pct};}});
+  let weak=null; act.forEach(p=>{ if(p.freq||p.every) return; const r=pairWeek(p,ws,idx); if(r.logged>=3){const pct=r.got/r.max; if(pct<0.5&&(!weak||pct<weak.pct)) weak={p,pct};}});
   if(weak) out.push({k:"",t:"Baustelle der Woche: "+weak.p.neu+" ("+Math.round(weak.pct*100)+" %).",s:weak.p.tip?"Umgebung ändern hilft mehr als Willenskraft: "+weak.p.tip:"Umgebung ändern hilft mehr als Willenskraft. Trag im Plan ein, was es dir leichter macht."});
   const a=weekPts(ws,idx), b=weekPts(add(ws,-7),6);
   if(!out.length){
@@ -898,8 +909,9 @@ function intervalInfo(p,date){ const last=lastDone(p,date); if(!last) return {du
 function dueOn(p,date){ const v=val(date,p.id); return v===1||v===2||isDue(p,date); }
 // Fällig unabhängig vom heutigen Eintrag; nicht fällige gelten als optional (Bonus)
 // "Alle X Tage" vor dem Termin: heute gar nicht anzeigen (außer es ist schon etwas eingetragen)
-function hiddenOn(p,date){ return !!p.every&&!isDue(p,date)&&val(date,p.id)===null; }
+function hiddenOn(p,date){ return !!p.paused||(!!p.every&&!isDue(p,date)&&val(date,p.id)===null); }
 function isDue(p,date){
+  if(p.paused) return false; // pausiert: nicht fällig, nicht sichtbar, Daten bleiben
   if(p.every) return intervalInfo(p,date).due;
   if(!p.freq) return true;
   const ws=monday(date), idx=diff(date,ws), done=weekDone(p,date), rem=p.freq-done, left=7-idx;
@@ -982,7 +994,7 @@ function pencil(){ return svgEl('<svg viewBox="0 0 24 24" width="16" height="16"
 
 function viewWoche(){
   const ws=curWk, idx=ws===monday(today)?diff(today,ws):6, pw=add(ws,-7);
-  const rows=cfg.pairs.map(p=>{const a=pairWeek(p,ws,idx), b=pairWeek(p,pw,6), bs=pairWeek(p,pw,idx);
+  const rows=cfg.pairs.filter(p=>!p.paused).map(p=>{const a=pairWeek(p,ws,idx), b=pairWeek(p,pw,6), bs=pairWeek(p,pw,idx);
     const pa=a.max?a.got/a.max:0, pb=b.max?b.got/b.max:0, pbs=bs.max?bs.got/bs.max:0; return {p,pa,pb,pbs};});
   const a=weekPts(ws,idx), b=weekPts(pw,6), bs=weekPts(pw,idx);
   const hist=[]; for(let i=7;i>=0;i--){ const w=add(ws,-7*i); const r=weekPts(w,i===0?idx:6); hist.push({w,pct:r.m?r.pairsT/r.m:0,t:r.t}); }
@@ -1071,9 +1083,15 @@ function viewPlan(){
   const frag=[];
   frag.push(h("p",{class:"note"},"Tippe auf eine Gewohnheit, um sie zu ändern."+(cfg.diamond?"":" Mach eine davon zu deiner Diamant-Gewohnheit: Sie steht immer oben und zählt doppelt.")));
   frag.push(h("button",{class:"addbig",onclick:()=>openEditor(null)},"+ Neue Gewohnheit"));
-  frag.push(h("div",{class:"list"},sortedPairs().map(p=>h("button",{class:"planrow"+(isDia(p)?" dia":""),style:"--c:"+catColor(p.cat),onclick:()=>openEditor(p)},
-    h("div",{class:"head"},isDia(p)?gem(18):null,chip(p.cat),h("span",{class:"meta"},p.every?"alle "+p.every+" Tage":p.freq?p.freq+"× pro Woche":"täglich"),h("span",{class:"edit"},pencil())),
-    swap(p)))));
+  const PAUSE='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M8 5v14M16 5v14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+  const PLAY='<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>';
+  const ordered=sortedPairs().slice().sort((a,b)=>!!a.paused-!!b.paused);
+  frag.push(h("div",{class:"list"},ordered.map(p=>h("div",{class:"planitem"+(p.paused?" paused":"")},
+    h("button",{class:"planrow"+(isDia(p)?" dia":""),style:"--c:"+catColor(p.cat),onclick:()=>openEditor(p)},
+      h("div",{class:"head"},isDia(p)?gem(18):null,chip(p.cat),h("span",{class:"meta"},p.paused?"pausiert":p.every?"alle "+p.every+" Tage":p.freq?p.freq+"× pro Woche":"täglich"),h("span",{class:"edit"},pencil())),
+      swap(p)),
+    h("button",{class:"pausebtn","aria-pressed":String(!!p.paused),"aria-label":(p.paused?"„"+p.neu+"“ fortsetzen":"„"+p.neu+"“ pausieren"),title:p.paused?"Fortsetzen":"Pausieren (nichts wird gelöscht)",
+      onclick:()=>{ p.paused=!p.paused; saveCfg(); flip(render); toast(p.paused?"Pausiert: "+p.neu+". Verlauf bleibt erhalten.":"Wieder aktiv: "+p.neu); }},svgEl(p.paused?PLAY:PAUSE))))));
   frag.push(h("div",{class:"sec"},h("h2",null,"Effekte"),
     h("div",{class:"seg fxseg"},[["aus","Aus"],["dezent","Dezent"],["stark","Stark"]].map(([k,t])=>h("button",{"aria-pressed":String((cfg.fx||"stark")===k),onclick:()=>{cfg.fx=k; saveCfg(); render(); if(k!=="aus"){ const b=viewEl.querySelector(".fxseg button[aria-pressed=true]"); pop(b,1.15); burst(b,k==="stark"?40:12,k==="stark"?120:50); if(k==="stark") confetti(60);} }},t)))));
   frag.push(catSection());
@@ -1260,6 +1278,7 @@ function saveEditor(){
   const w=d.wenn.trim(), t=d.dann.trim();
   const plan = w&&t ? "Wenn "+w+", dann "+t.replace(/[.!]$/,"")+"." : (w?"Wenn "+w:t);
   const out={id:ed.orig?ed.orig.id:uid(),cat:d.cat,old:d.old.trim(),neu:d.neu.trim(),plan,mini:d.mini.trim(),tip:d.tip.trim(),freq:d.mode==="week"?(d.freq||1):0,days:d.mode==="week"?d.days.slice(0,7):[],every:d.mode==="every"?Math.max(2,Math.min(365,parseInt(d.every)||7)):0,last:d.mode==="every"&&/^\d{4}-\d{2}-\d{2}$/.test(d.last)?d.last:"",why:d.why.trim()};
+  if(ed.orig&&ed.orig.paused) out.paused=true; // Pause bleibt beim Bearbeiten erhalten
   if(d.dia) cfg.diamond=out.id; else if(cfg.diamond===out.id) cfg.diamond=null;
   if(ed.orig){ const i=cfg.pairs.findIndex(x=>x.id===ed.orig.id); if(i>=0) cfg.pairs[i]=out; } else cfg.pairs.unshift(out); // neue Gewohnheiten oben (nur der Diamant steht noch darüber)
   saveCfg(); closeEditor(); render();
